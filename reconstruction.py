@@ -77,10 +77,7 @@ def compute_distance_matrix(
 ) -> Tuple[List[str], np.ndarray]:
     """
     Computes a symmetric pairwise distance matrix using pairwise deletion.
-    Only sites with valid, unambiguous nucleotides (A, C, G, T) in BOTH 
-    sequences are compared. Gaps ('-') and IUPAC ambiguities ('N', 'R', etc.) 
-    are ignored per pair.
-    
+
     Parameters:
         sequences: Dict mapping taxon_id -> aligned sequence string
         model: 'p-distance' or 'jc69' (Jukes-Cantor 1969 correction)
@@ -134,7 +131,7 @@ def reconstruct_nj(taxa: List[str], dm: np.ndarray) -> str:
     Returns a Newick string.
     """
     if len(taxa) == 0:
-        raise ValueError("Cannot reconstruct tree from 0 taxa.")
+        raise ValueError
     if len(taxa) == 1:
         return f"({taxa[0]}:0.0);"
     if len(taxa) == 2:
@@ -166,13 +163,10 @@ def reconstruct_fastme(
     """
     Reconstructs a Minimum Evolution tree using FastME (Balanced Minimum Evolution
     with NNI + optional SPR topological moves).
-    
-    If the `fastme` binary is installed on the system, it invokes it via subprocess
-    on a temporary PHYLIP matrix. Otherwise, it falls back to a pure-Python/scikit-bio
-    Balanced Minimum Evolution (BME) + Balanced NNI heuristic.
+
     """
     if len(taxa) == 0:
-        raise ValueError("Cannot reconstruct tree from 0 taxa.")
+        raise ValueError
     if len(taxa) == 1:
         return f"({taxa[0]}:0.0);"
     if len(taxa) == 2:
@@ -210,6 +204,42 @@ def reconstruct_fastme(
 
 
 
+def reconstruct_tree_from_distance_matrix(
+    taxa: List[str],
+    dm: np.ndarray,
+    algorithm: str = "NJ",
+) -> Tuple[str, Dict[str, float]]:
+    """
+    Reconstructs a phylogenetic tree directly from a pre-computed symmetric
+    distance matrix (e.g., a sliced sub-matrix transmitted from the Coordinator).
+
+    Parameters:
+        taxa: Ordered list of taxon IDs matching rows/columns of dm
+        dm: (M, M) NumPy float64 distance matrix
+        algorithm: 'NJ' or 'FastME' (or 'ME')
+
+    Returns:
+        newick_str: Reconstructed tree in Newick format
+        timings: Dict with 'dm_time_sec' (0.0), 'tree_time_sec', and 'total_worker_sec'
+    """
+    t0 = time.perf_counter()
+    algo = algorithm.upper()
+    if algo == "NJ":
+        newick_str = reconstruct_nj(taxa, dm)
+    elif algo in ("FASTME", "ME"):
+        newick_str = reconstruct_fastme(taxa, dm)
+    else:
+        raise ValueError(f"Unknown reconstruction algorithm: {algorithm}")
+    t1 = time.perf_counter()
+
+    timings = {
+        "dm_time_sec": 0.0,
+        "tree_time_sec": t1 - t0,
+        "total_worker_sec": t1 - t0,
+    }
+    return newick_str, timings
+
+
 def reconstruct_tree_from_sequences(
     sequences: Dict[str, str], 
     algorithm: str = "NJ",
@@ -233,19 +263,14 @@ def reconstruct_tree_from_sequences(
     taxa, dm = compute_distance_matrix(sequences, model=distance_model)
     t1 = time.perf_counter()
     
-    algo = algorithm.upper()
-    if algo == "NJ":
-        newick_str = reconstruct_nj(taxa, dm)
-    elif algo in ("FASTME", "ME"):
-        newick_str = reconstruct_fastme(taxa, dm)
-    else:
-        raise ValueError(f"Unknown reconstruction algorithm: {algorithm}")
-        
+    newick_str, tree_timings = reconstruct_tree_from_distance_matrix(
+        taxa=taxa, dm=dm, algorithm=algorithm
+    )
     t2 = time.perf_counter()
     
     timings = {
         "dm_time_sec": t1 - t0,
-        "tree_time_sec": t2 - t1,
+        "tree_time_sec": tree_timings["tree_time_sec"],
         "total_worker_sec": t2 - t0
     }
     return newick_str, timings

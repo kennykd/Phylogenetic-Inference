@@ -1,14 +1,19 @@
 import sys
+import numpy as np
 import zmq
 import msgpack
-from reconstruction import reconstruct_tree_from_sequences
+from reconstruction import (
+    reconstruct_tree_from_distance_matrix,
+    reconstruct_tree_from_sequences,
+)
 
 
 def run_worker(worker_id: str, coordinator_port: int = 5555):
     """
     Independent OS process acting as a ZeroMQ DEALER worker.
-    Receives MsgPack TASK payloads, builds a local distance matrix (pairwise deletion)
-    and subtree (NJ or FastME), and returns a MsgPack RESULT payload.
+    Receives MsgPack TASK payloads containing sequence chunks alongside a
+    pre-computed sliced distance sub-matrix from the Coordinator, builds the
+    local subtree (NJ or FastME), and returns a MsgPack RESULT payload.
     """
     context = zmq.Context()
     socket = context.socket(zmq.DEALER)
@@ -39,15 +44,28 @@ def run_worker(worker_id: str, coordinator_port: int = 5555):
             sequences = message["sequences"]      # Dict[taxon_id, aligned_seq_str]
             algorithm = message["algorithm"]      # "NJ" or "FastME"
             distance_model = message.get("distance_model", "jc69")
+            dm_bytes = message.get("distance_matrix_bytes")
+            dm_shape = message.get("distance_matrix_shape")
+            taxa = message.get("taxa")
             
             print(f"[{worker_id}] Processing Task {task_id}: {len(sequences)} taxa using {algorithm}...")
             
             try:
-                newick_subtree, timings = reconstruct_tree_from_sequences(
-                    sequences=sequences,
-                    algorithm=algorithm,
-                    distance_model=distance_model
-                )
+                if dm_bytes is not None and dm_shape is not None and taxa is not None:
+                    sub_dm = np.frombuffer(dm_bytes, dtype=np.float64).reshape(
+                        tuple(dm_shape)
+                    ).copy()
+                    newick_subtree, timings = reconstruct_tree_from_distance_matrix(
+                        taxa=taxa,
+                        dm=sub_dm,
+                        algorithm=algorithm,
+                    )
+                else:
+                    newick_subtree, timings = reconstruct_tree_from_sequences(
+                        sequences=sequences,
+                        algorithm=algorithm,
+                        distance_model=distance_model,
+                    )
                 
                 result_payload = {
                     "type": "RESULT",

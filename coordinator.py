@@ -3,115 +3,109 @@ import os
 import subprocess
 import sys
 import time
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 import msgpack
 import numpy as np
 import zmq
+from scipy.cluster.hierarchy import fcluster, linkage
+from scipy.spatial.distance import squareform
 from skbio import TreeNode
 from skbio.tree import rf_dists
 
 from reconstruction import (
     align_fasta_with_mafft,
     compute_distance_matrix,
-    reconstruct_tree_from_sequences,
+    reconstruct_tree_from_distance_matrix,
 )
 
 
 # =====================================================================
-# 1. BALANCED EVOLUTIONARY PARTITIONING (O(k * N) PIVOT CLUSTERING)
+# 1. PARTITIONING STRATEGIES & GLOBAL DISTANCE MATRIX SLICING
 # =====================================================================
 
-def _pairwise_jc69_from_row(
-    row_seq: np.ndarray,
-    row_valid: np.ndarray,
-    all_seqs: np.ndarray,
-    all_valid: np.ndarray,
-    model: str = "jc69",
-) -> np.ndarray:
+def _cluster_medoid(cluster_indices: List[int], global_dm: np.ndarray) -> int:
+    """Returns the global index of the medoid (most central taxon) in a cluster."""
+    if len(cluster_indices) == 1:
+        return cluster_indices[0]
+    sub = global_dm[np.ix_(cluster_indices, cluster_indices)]
+    return cluster_indices[int(np.argmin(np.sum(sub, axis=1)))]
+
+
+def _build_clusters_random(
+    n: int, k_partitions: int, seed: int = 42
+) -> List[List[int]]:
+    """Randomly partitions N taxon indices into k balanced disjoint clusters."""
+    rng = np.random.default_rng(seed)
+    perm = rng.permutation(n).tolist()
+    clusters: List[List[int]] = [[] for _ in range(k_partitions)]
+    for pos, idx in enumerate(perm):
+        clusters[pos % k_partitions].append(idx)
+    return clusters
+
+
+def _build_clusters_agglomerative(
+    global_dm: np.ndarray, k_partitions: int
+) -> List[List[int]]:
     """
-    Computes pairwise distances from a single sequence to all N sequences.
-    Runs in O(N * L) time without allocating the full N x N distance matrix.
+    Partitions N taxa into k disjoint clusters using Agglomerative Hierarchical
+    Clustering (UPGMA / average linkage) on the pre-computed global distance matrix.
     """
-    valid_both = row_valid & all_valid
-    comparable = np.sum(valid_both, axis=1)
-    mismatches = (row_seq != all_seqs) & valid_both
-    diffs = np.sum(mismatches, axis=1)
+    n = global_dm.shape[0]
+    sym_dm = 0.5 * (global_dm + global_dm.T)
+    np.fill_diagonal(sym_dm, 0.0)
+    condensed = squareform(sym_dm, checks=False)
+    Z = linkage(condensed, method="average")
+    labels = fcluster(Z, t=k_partitions, criterion="maxclust")
 
-    with np.errstate(divide="ignore", invalid="ignore"):
-        p_dist = np.where(comparable > 0, diffs / comparable, 0.0)
+    label_map: Dict[int, List[int]] = {}
+    for idx, lbl in enumerate(labels):
+        label_map.setdefault(int(lbl), []).append(idx)
+    clusters = list(label_map.values())
 
-    if model == "jc69":
-        p_clamped = np.clip(p_dist, 0.0, 0.7499)
-        dist = np.abs(-0.75 * np.log(1.0 - (4.0 / 3.0) * p_clamped))
-    else:
-        dist = p_dist
-    return dist
+    # Guarantee exactly k_partitions non-empty clusters if ties caused fewer groups
+    while len(clusters) < k_partitions:
+        largest_i = int(np.argmax([len(c) for c in clusters]))
+        big = clusters.pop(largest_i)
+        mid = len(big) // 2
+        clusters.append(big[:mid])
+        clusters.append(big[mid:])
+
+    # If fcluster returned > k_partitions due to zero-distance ties, merge smallest
+    while len(clusters) > k_partitions:
+        clusters.sort(key=len)
+        smallest = clusters.pop(0)
+        clusters[0].extend(smallest)
+
+    return clusters
 
 
-def partition_sequences(
+def _build_clusters_pivot(
     sequences: Dict[str, str],
+    global_taxa: List[str],
+    global_dm: np.ndarray,
     k_partitions: int,
-    distance_model: str = "jc69",
-) -> Tuple[List[Dict[str, str]], List[str], List[str]]:
+) -> Tuple[List[List[int]], List[int]]:
     """
-    Partitions N aligned sequences into k load-balanced evolutionary clusters
-    using farthest-point pivot seeding in O(k * N * L) time.
-
-    Each partition i contains:
-      - Its disjoint cluster C_i (including primary anchor a_i in C_i)
-      - One external outgroup anchor r_i (closest anchor from another cluster)
-        so the worker's unrooted subtree can be rooted and grafted onto the
-        backbone tree of anchors.
-
-    Returns:
-        partition_dicts: List of k sequence dicts (each of size |C_i| + 1)
-        anchors: List of k primary anchor taxon IDs [a_0, ..., a_{k-1}]
-        outgroups: List of k external outgroup taxon IDs [r_0, ..., r_{k-1}]
+    Load-balanced farthest-first pivot clustering on global_dm.
+    Returns (clusters, pivot_indices).
     """
-    taxa = list(sequences.keys())
-    n = len(taxa)
-    if k_partitions <= 1:
-        return [sequences], [taxa[0]], []
-
-    seq_matrix = np.array([list(sequences[t]) for t in taxa], dtype="S1")
-    valid_mask = np.isin(seq_matrix, [b"A", b"C", b"G", b"T"])
-
-    # Step 1: Select k diverse pivot indices via Farthest-First Traversal
-    # Start with the taxon having the most unambiguous bases
-    first_pivot = int(np.argmax(np.sum(valid_mask, axis=1)))
-    pivot_indices = [first_pivot]
-    pivot_dist_rows = [
-        _pairwise_jc69_from_row(
-            seq_matrix[first_pivot],
-            valid_mask[first_pivot],
-            seq_matrix,
-            valid_mask,
-            model=distance_model,
-        )
+    n = len(global_taxa)
+    valid_counts = [
+        sum(1 for ch in sequences[t] if ch in ("A", "C", "G", "T"))
+        for t in global_taxa
     ]
-    min_dist_to_pivots = pivot_dist_rows[0].copy()
+    first_pivot = int(np.argmax(valid_counts))
+    pivot_indices = [first_pivot]
+    min_dist_to_pivots = global_dm[first_pivot].copy()
 
     for _ in range(1, k_partitions):
-        # Mask already chosen pivots
         for idx in pivot_indices:
             min_dist_to_pivots[idx] = -1.0
         next_pivot = int(np.argmax(min_dist_to_pivots))
         pivot_indices.append(next_pivot)
-        d_row = _pairwise_jc69_from_row(
-            seq_matrix[next_pivot],
-            valid_mask[next_pivot],
-            seq_matrix,
-            valid_mask,
-            model=distance_model,
-        )
-        pivot_dist_rows.append(d_row)
-        min_dist_to_pivots = np.minimum(min_dist_to_pivots, d_row)
+        min_dist_to_pivots = np.minimum(min_dist_to_pivots, global_dm[next_pivot])
 
-    # Distance matrix of shape (k, N): dist_to_pivots[c, idx]
-    dist_to_pivots = np.vstack(pivot_dist_rows)
-
-    # Step 2: Assign each taxon to its nearest pivot with capacity bounds
-    # so worker partitions stay load-balanced while preserving clade locality
+    dist_to_pivots = global_dm[pivot_indices, :]
     base_cap = n // k_partitions
     capacities = [
         base_cap + (1 if c < (n % k_partitions) else 0)
@@ -120,12 +114,10 @@ def partition_sequences(
     clusters: List[List[int]] = [[] for _ in range(k_partitions)]
     assigned = np.zeros(n, dtype=bool)
 
-    # Always lock each pivot into its own cluster first
     for c, p_idx in enumerate(pivot_indices):
         clusters[c].append(p_idx)
         assigned[p_idx] = True
 
-    # Sort remaining taxa by their preference margin (closest vs second-closest pivot)
     remaining = [i for i in range(n) if not assigned[i]]
     sorted_dists = np.sort(dist_to_pivots[:, remaining], axis=0)
     margins = sorted_dists[1] - sorted_dists[0]
@@ -139,31 +131,92 @@ def partition_sequences(
                 assigned[idx] = True
                 break
 
-    # Step 3: Pick external reference anchor r_c (nearest pivot p_j, j != c)
-    anchors = [taxa[p_idx] for p_idx in pivot_indices]
-    outgroups = []
-    partition_dicts = []
+    return clusters, pivot_indices
+
+
+def partition_and_slice(
+    sequences: Dict[str, str],
+    global_taxa: List[str],
+    global_dm: np.ndarray,
+    k_partitions: int,
+    strategy: str = "agglomerative",
+    seed: int = 42,
+) -> Tuple[List[Dict[str, str]], List[List[str]], List[np.ndarray], List[str], List[str]]:
+    """
+    Partitions N aligned sequences into k clusters using the requested strategy
+    ('random', 'agglomerative', or 'pivot') and slices the pre-computed global
+    distance matrix into k corresponding sub-matrices.
+
+    Each partition i contains:
+      - Its disjoint cluster C_i (including primary anchor a_i in C_i)
+      - One external outgroup anchor r_i (closest anchor from another cluster)
+        so the worker's unrooted subtree can be rooted and grafted onto the
+        backbone tree of anchors.
+    """
+    n = len(global_taxa)
+    if k_partitions <= 1:
+        return (
+            [sequences],
+            [list(global_taxa)],
+            [np.ascontiguousarray(global_dm, dtype=np.float64)],
+            [global_taxa[0]],
+            [],
+        )
+
+    strat = strategy.lower()
+    if strat == "random":
+        clusters = _build_clusters_random(n, k_partitions, seed=seed)
+        anchor_indices = [_cluster_medoid(c, global_dm) for c in clusters]
+    elif strat in ("agglomerative", "ahc", "hierarchical"):
+        clusters = _build_clusters_agglomerative(global_dm, k_partitions)
+        anchor_indices = [_cluster_medoid(c, global_dm) for c in clusters]
+    elif strat == "pivot":
+        clusters, anchor_indices = _build_clusters_pivot(
+            sequences, global_taxa, global_dm, k_partitions
+        )
+    else:
+        raise ValueError(f"Unknown partitioning strategy: {strategy}")
+
+    # Pick external reference outgroup anchor r_c (nearest anchor from another cluster)
+    # and slice both sequences & global_dm for each worker
+    anchors = [global_taxa[p_idx] for p_idx in anchor_indices]
+    outgroups: List[str] = []
+    partition_seq_dicts: List[Dict[str, str]] = []
+    partition_taxa_lists: List[List[str]] = []
+    partition_sub_dms: List[np.ndarray] = []
 
     for c in range(k_partitions):
-        p_idx = pivot_indices[c]
-        best_other = None
+        a_idx = anchor_indices[c]
+        best_other_idx = None
         best_dist = float("inf")
         for other_c in range(k_partitions):
             if other_c == c:
                 continue
-            other_p_idx = pivot_indices[other_c]
-            d = float(dist_to_pivots[c, other_p_idx])
+            other_a_idx = anchor_indices[other_c]
+            d = float(global_dm[a_idx, other_a_idx])
             if d < best_dist:
                 best_dist = d
-                best_other = anchors[other_c]
-        outgroups.append(best_other)
+                best_other_idx = other_a_idx
+        outgroups.append(global_taxa[best_other_idx])
 
-        part_seqs = {taxa[idx]: sequences[taxa[idx]] for idx in clusters[c]}
-        # Add the external reference outgroup anchor for rooting/grafting
-        part_seqs[best_other] = sequences[best_other]
-        partition_dicts.append(part_seqs)
+        part_indices = clusters[c] + [best_other_idx]
+        part_taxa = [global_taxa[idx] for idx in part_indices]
+        part_seqs = {t: sequences[t] for t in part_taxa}
+        sub_dm = np.ascontiguousarray(
+            global_dm[np.ix_(part_indices, part_indices)], dtype=np.float64
+        )
 
-    return partition_dicts, anchors, outgroups
+        partition_seq_dicts.append(part_seqs)
+        partition_taxa_lists.append(part_taxa)
+        partition_sub_dms.append(sub_dm)
+
+    return (
+        partition_seq_dicts,
+        partition_taxa_lists,
+        partition_sub_dms,
+        anchors,
+        outgroups,
+    )
 
 
 # =====================================================================
@@ -207,13 +260,13 @@ def merge_subtrees(
     worker_newicks: Dict[int, str],
     anchors: List[str],
     outgroups: List[str],
-    all_sequences: Dict[str, str],
+    global_taxa: List[str],
+    global_dm: np.ndarray,
     algorithm: str = "NJ",
-    distance_model: str = "jc69",
 ) -> str:
     """
     Merges k worker subtrees into a unified global phylogenetic tree:
-      1. Builds the backbone tree on the k primary anchor sequences.
+      1. Slices the k x k anchor sub-matrix from global_dm and builds the backbone tree.
       2. Roots each worker's subtree at its external outgroup anchor r_i and prunes r_i.
       3. Grafts each rooted cluster clade into its corresponding anchor position
          on the backbone tree.
@@ -222,10 +275,14 @@ def merge_subtrees(
     if k == 1:
         return worker_newicks[0]
 
-    # Reconstruct backbone tree over the k anchor sequences
-    anchor_seqs = {a: all_sequences[a] for a in anchors}
-    backbone_nwk, _ = reconstruct_tree_from_sequences(
-        anchor_seqs, algorithm=algorithm, distance_model=distance_model
+    # Slice the k x k anchor distance sub-matrix from the pre-computed global_dm
+    taxon_to_idx = {t: i for i, t in enumerate(global_taxa)}
+    anchor_indices = [taxon_to_idx[a] for a in anchors]
+    anchor_dm = np.ascontiguousarray(
+        global_dm[np.ix_(anchor_indices, anchor_indices)], dtype=np.float64
+    )
+    backbone_nwk, _ = reconstruct_tree_from_distance_matrix(
+        taxa=anchors, dm=anchor_dm, algorithm=algorithm
     )
     backbone_tree = TreeNode.read([backbone_nwk])
 
@@ -267,15 +324,21 @@ def run_distributed_pipeline(
     k_partitions: int = 4,
     algorithm: str = "NJ",
     distance_model: str = "jc69",
+    strategy: str = "agglomerative",
+    seed: int = 42,
     port: int = 5555,
+    prealigned_sequences: Optional[Dict[str, str]] = None,
 ) -> Tuple[str, Dict[str, float]]:
     """
-    Spawns k ZeroMQ worker processes, partitions the aligned FASTA sequences,
-    dispatches reconstruction tasks in parallel, merges the returned subtrees,
-    and terminates the workers.
+    Spawns k ZeroMQ worker processes, pre-computes the global distance matrix,
+    partitions sequences & slices sub-matrices, dispatches MsgPack tasks in
+    parallel, merges the returned subtrees, and terminates the workers.
     """
-    aligned_fasta = f"{output_prefix}_aligned.fasta"
-    sequences = align_fasta_with_mafft(fasta_path, aligned_fasta)
+    if prealigned_sequences is not None:
+        sequences = prealigned_sequences
+    else:
+        aligned_fasta = f"{output_prefix}_aligned.fasta"
+        sequences = align_fasta_with_mafft(fasta_path, aligned_fasta)
 
     context = zmq.Context()
     router = context.socket(zmq.ROUTER)
@@ -304,21 +367,47 @@ def run_distributed_pipeline(
 
         t_start = time.perf_counter()
 
-        # 2. Partition sequences into k overlapping anchor-guided subsets
+        # 2. Pre-compute 1x global pairwise-deletion distance matrix on Coordinator
+        t_dm0 = time.perf_counter()
+        global_taxa, global_dm = compute_distance_matrix(
+            sequences, model=distance_model
+        )
+        t_dm1 = time.perf_counter()
+
+        # 3. Partition sequences & slice global_dm into k sub-matrices
         t_part0 = time.perf_counter()
-        partition_dicts, anchors, outgroups = partition_sequences(
-            sequences, k_partitions=k_partitions, distance_model=distance_model
+        (
+            partition_seq_dicts,
+            partition_taxa_lists,
+            partition_sub_dms,
+            anchors,
+            outgroups,
+        ) = partition_and_slice(
+            sequences=sequences,
+            global_taxa=global_taxa,
+            global_dm=global_dm,
+            k_partitions=k_partitions,
+            strategy=strategy,
+            seed=seed,
         )
         t_part1 = time.perf_counter()
 
-        # 3. Dispatch TASK messages to all workers simultaneously
-        for task_id, (worker_identity, part_seqs) in enumerate(
-            zip(ready_workers, partition_dicts)
+        # 4. Dispatch TASK payloads (sequence chunks + sliced sub-matrices) via MsgPack
+        for task_id, (worker_identity, part_seqs, part_taxa, sub_dm) in enumerate(
+            zip(
+                ready_workers,
+                partition_seq_dicts,
+                partition_taxa_lists,
+                partition_sub_dms,
+            )
         ):
             task_payload = {
                 "type": "TASK",
                 "task_id": task_id,
                 "sequences": part_seqs,
+                "taxa": part_taxa,
+                "distance_matrix_bytes": sub_dm.tobytes(),
+                "distance_matrix_shape": list(sub_dm.shape),
                 "algorithm": algorithm,
                 "distance_model": distance_model,
             }
@@ -326,7 +415,7 @@ def run_distributed_pipeline(
                 [worker_identity, msgpack.packb(task_payload, use_bin_type=True)]
             )
 
-        # 4. Collect RESULT payloads from all k workers
+        # 5. Collect RESULT payloads from all k workers
         worker_newicks: Dict[int, str] = {}
         worker_timings: List[Dict[str, float]] = []
 
@@ -345,18 +434,18 @@ def run_distributed_pipeline(
 
         t_workers_done = time.perf_counter()
 
-        # 5. Merge subtrees into global tree
+        # 6. Merge subtrees into global tree
         merged_newick = merge_subtrees(
             worker_newicks=worker_newicks,
             anchors=anchors,
             outgroups=outgroups,
-            all_sequences=sequences,
+            global_taxa=global_taxa,
+            global_dm=global_dm,
             algorithm=algorithm,
-            distance_model=distance_model,
         )
         t_end = time.perf_counter()
 
-        # 6. Send STOP to all workers
+        # 7. Send STOP to all workers
         stop_msg = msgpack.packb({"type": "STOP"}, use_bin_type=True)
         for worker_identity in ready_workers:
             router.send_multipart([worker_identity, stop_msg])
@@ -372,6 +461,7 @@ def run_distributed_pipeline(
 
     max_worker_sec = max(t["total_worker_sec"] for t in worker_timings)
     metrics = {
+        "global_dm_sec": t_dm1 - t_dm0,
         "partition_sec": t_part1 - t_part0,
         "parallel_dispatch_sec": t_workers_done - t_part1,
         "max_worker_sec": max_worker_sec,
@@ -432,7 +522,8 @@ if __name__ == "__main__":
 
             print(
                 f"  -> Saved {out_file} ({n_tips} tips) | "
-                f"Partition: {metrics['partition_sec']:.4f}s | "
+                f"Global DM: {metrics['global_dm_sec']:.4f}s | "
+                f"Partition+Slice: {metrics['partition_sec']:.4f}s | "
                 f"Workers (wall): {metrics['parallel_dispatch_sec']:.4f}s "
                 f"(max worker: {metrics['max_worker_sec']:.4f}s) | "
                 f"Merge: {metrics['merge_sec']:.4f}s | "
