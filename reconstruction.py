@@ -23,7 +23,7 @@ def load_fasta(fasta_path: str) -> Dict[str, str]:
         clean_id = record.id.split("|")[0].strip()
         records[clean_id] = str(record.seq).upper()
     return records
-
+ 
 
 def align_fasta_with_mafft(input_fasta: str, output_fasta: str) -> Dict[str, str]:
     """
