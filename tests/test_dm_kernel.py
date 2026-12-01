@@ -1,34 +1,29 @@
 """
-Tests for Part 2 (distance kernel precision & correctness) and Item 5 (parallel DM over ZeroMQ).
+Tests for Part 2 (distance kernel precision & correctness).
+(test_parallel_dm_zmq_matches_serial archived in archive/2026-12-01/ per D5 & Cleanup Adjustment #4.)
 """
 
-import os
-import subprocess
 import sys
 from pathlib import Path
 from typing import Dict
 
-import msgpack
 import numpy as np
 import pytest
-import zmq
 from Bio import SeqIO
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from coordinator import compute_parallel_dm_via_workers
 from reconstruction import (
     compute_distance_matrix,
     compute_distance_rows,
-    configure_blas_threads,
     encode_sequences,
 )
 
 REAL_ALIGNMENTS = [
-    ("qc", REPO_ROOT / "h3n2_qc_aligned.fasta"),
-    ("raw", REPO_ROOT / "h3n2_raw_aligned.fasta"),
-    ("trimal", REPO_ROOT / "trimal_cleaned_output.fasta"),
+    ("qc", REPO_ROOT / "data" / "real" / "h3n2_qc_aligned.fasta"),
+    ("raw", REPO_ROOT / "data" / "real" / "h3n2_raw_aligned.fasta"),
+    ("trimal", REPO_ROOT / "data" / "real" / "trimal_cleaned_output.fasta"),
 ]
 
 
@@ -125,60 +120,3 @@ def test_dm_matmul_vs_naive_real_alignments(name: str, fasta_path: Path, model: 
     max_diff = float(np.max(np.abs(dm_matmul - dm_naive)))
     print(f"\n[DM-AUDIT] {name} ({model}): max_abs_diff = {max_diff:.3e}")
     assert max_diff < 1e-12, f"{name} ({model}) max_diff={max_diff}"
-
-
-@pytest.mark.parametrize("k_workers", [1, 2, 4, 8])
-def test_parallel_dm_zmq_matches_serial(k_workers: int):
-    """Part 2.4: parallel DM over ZeroMQ equals serial DM (< 1e-12) for k=1,2,4,8."""
-    seqs = _make_random_sequences(n_taxa=64, seq_len=250, seed=42)
-    taxa_ref, dm_ref = compute_distance_matrix(seqs, model="jc69", kernel="matmul")
-
-    port = 5710 + k_workers
-    worker_env = os.environ.copy()
-    worker_env.update(configure_blas_threads(1))
-    worker_script = str(REPO_ROOT / "worker.py")
-
-    ctx = zmq.Context()
-    router = ctx.socket(zmq.ROUTER)
-    router.bind(f"tcp://127.0.0.1:{port}")
-    procs = [
-        subprocess.Popen(
-            [sys.executable, worker_script, f"w-{i}", str(port)],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            env=worker_env,
-        )
-        for i in range(k_workers)
-    ]
-    ready_workers = []
-    try:
-        while len(ready_workers) < k_workers:
-            w_id, raw = router.recv_multipart()
-            msg = msgpack.unpackb(raw, raw=False)
-            if msg.get("type") == "READY":
-                ready_workers.append(w_id)
-
-        taxa_par, dm_par, sent_b, recv_b = compute_parallel_dm_via_workers(
-            router=router,
-            ready_workers=ready_workers,
-            sequences=seqs,
-            distance_model="jc69",
-            dm_kernel="matmul",
-        )
-    finally:
-        stop_raw = msgpack.packb({"type": "STOP"}, use_bin_type=True)
-        for w_id in ready_workers:
-            router.send_multipart([w_id, stop_raw])
-        for p in procs:
-            rc = p.wait(timeout=15)
-            assert rc == 0
-        router.close()
-        ctx.term()
-
-    assert taxa_par == taxa_ref
-    assert np.array_equal(dm_par, dm_par.T)
-    assert np.all(np.diag(dm_par) == 0.0)
-    assert sent_b > 0 and recv_b > 0
-    max_diff = float(np.max(np.abs(dm_par - dm_ref)))
-    assert max_diff < 1e-12, f"k={k_workers} parallel vs serial max_diff={max_diff}"

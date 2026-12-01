@@ -20,7 +20,6 @@ from Bio import SeqIO
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from coordinator import partition_and_slice
 from nj_core import TreeStruct, from_newick, get_nontrivial_canonical_splits
 from reconstruction import compute_distance_matrix
 from tree_methods import (
@@ -30,7 +29,7 @@ from tree_methods import (
     robinson_foulds,
 )
 
-H3N2_QC_FASTA = REPO_ROOT / "h3n2_qc_aligned.fasta"
+H3N2_QC_FASTA = REPO_ROOT / "data" / "real" / "h3n2_qc_aligned.fasta"
 VALIDATION_REPORT_PATH = REPO_ROOT / "validation_report.json"
 
 
@@ -513,33 +512,7 @@ def test_bme_incremental_matches_by_definition_on_20_random_matrices():
         assert norm_rf == 0.0, f"Case {idx} (n={n}): incremental BME differed from by-definition reference (raw_rf={raw_rf})"
 
 
-# =====================================================================
-# PART 5.4: WORKER LOCAL TAXON ORDER EQUALS GLOBAL ORDER RESTRICTED TO SUBSET
-# =====================================================================
-
-@pytest.mark.parametrize("strategy", ["random", "agglomerative"])
-@pytest.mark.parametrize("merge", ["njmerge", "graft"])
-def test_bme_worker_taxon_order_matches_global_order(strategy: str, merge: str):
-    """Part 5.4: Every worker's local taxon order equals the global taxon order restricted to its subset."""
-    taxa, _t, dm = _random_tree_and_additive_dm(40, seed=54)
-    seqs = {t: "ACGT" * 20 for t in taxa}
-    global_pos = {t: idx for idx, t in enumerate(taxa)}
-
-    _, part_taxa_lists, _, _, _, _, _ = partition_and_slice(
-        sequences=seqs,
-        global_taxa=taxa,
-        global_dm=dm,
-        k_partitions=4,
-        strategy=strategy,
-        seed=42,
-        merge=merge,
-        min_cluster_size=3,
-    )
-    for part_taxa in part_taxa_lists:
-        positions = [global_pos[t] for t in part_taxa]
-        assert positions == sorted(positions), (
-            f"Worker taxon order violated global order for strategy={strategy}, merge={merge}"
-        )
+# (Graft-parametrised legacy coordinator test archived in archive/2026-12-01/archived_removed_tests.py per Cleanup Adjustment #4.)
 
 
 # =====================================================================

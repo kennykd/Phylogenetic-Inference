@@ -235,8 +235,8 @@ def main() -> None:
     )
     parser.add_argument(
         "--fasta",
-        default="h3n2_qc.fasta",
-        help="Original FASTA file with full GenBank headers (default: h3n2_qc.fasta).",
+        default="data/real/h3n2_qc.fasta",
+        help="Original FASTA file with full GenBank headers (default: data/real/h3n2_qc.fasta).",
     )
     parser.add_argument(
         "--tree",
