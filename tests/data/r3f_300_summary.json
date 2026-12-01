@@ -1,0 +1,43 @@
+{
+  "total": 300,
+  "elapsed_sec": 308.18,
+  "both_ok": 248,
+  "both_ok_rf0": 246,
+  "both_ok_rf_gt0_count": 2,
+  "both_fail": 50,
+  "our_ok_ref_fail_count": 2,
+  "our_fail_ref_ok_count": 0,
+  "both_ok_rf_gt0_sample": [
+    {
+      "idx": 205,
+      "n": 21,
+      "k": 4,
+      "sd": 0.05,
+      "norm_rf": 0.05555555555555555
+    },
+    {
+      "idx": 291,
+      "n": 20,
+      "k": 4,
+      "sd": 0.05,
+      "norm_rf": 0.17647058823529413
+    }
+  ],
+  "our_ok_ref_fail_sample": [
+    {
+      "idx": 241,
+      "n": 22,
+      "k": 4,
+      "sd": 0.05,
+      "ref_err": "Node B was not found in any tree!"
+    },
+    {
+      "idx": 264,
+      "n": 20,
+      "k": 4,
+      "sd": 0.05,
+      "ref_err": "Node A was not found in any tree!"
+    }
+  ],
+  "our_fail_ref_ok_sample": []
+}

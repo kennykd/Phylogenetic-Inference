@@ -1,0 +1,146 @@
+[
+  {
+    "name": "qc_nj_random_k4_s43",
+    "algorithm": "NJ",
+    "k": 4,
+    "seed": 43,
+    "our_outcome": "MERGE_FAILED",
+    "our_active_at_fail": 56,
+    "our_message": "NJMerge failed with 56 active nodes remaining: no siblinghood proposal is compatible with the 3 remaining constraint tree(s).",
+    "our_sec": 2.5556,
+    "our_diag": {
+      "njmerge_proposals_examined": 84446,
+      "njmerge_rule1_rejections": 52510,
+      "njmerge_rule2_rejections": 31561,
+      "njmerge_compat_checks": 31785
+    }
+  },
+  {
+    "name": "qc_nj_random_k4_s44",
+    "algorithm": "NJ",
+    "k": 4,
+    "seed": 44,
+    "our_outcome": "MERGE_FAILED",
+    "our_active_at_fail": 83,
+    "our_message": "NJMerge failed with 83 active nodes remaining: no siblinghood proposal is compatible with the 4 remaining constraint tree(s).",
+    "our_sec": 3.4252,
+    "our_diag": {
+      "njmerge_proposals_examined": 110877,
+      "njmerge_rule1_rejections": 77097,
+      "njmerge_rule2_rejections": 33432,
+      "njmerge_compat_checks": 35124
+    }
+  },
+  {
+    "name": "qc_nj_random_k8_s42",
+    "algorithm": "NJ",
+    "k": 8,
+    "seed": 42,
+    "our_outcome": "MERGE_FAILED",
+    "our_active_at_fail": 84,
+    "our_message": "NJMerge failed with 84 active nodes remaining: no siblinghood proposal is compatible with the 8 remaining constraint tree(s).",
+    "our_sec": 3.94,
+    "our_diag": {
+      "njmerge_proposals_examined": 100672,
+      "njmerge_rule1_rejections": 64341,
+      "njmerge_rule2_rejections": 35984,
+      "njmerge_compat_checks": 40706
+    }
+  },
+  {
+    "name": "qc_nj_random_k8_s43",
+    "algorithm": "NJ",
+    "k": 8,
+    "seed": 43,
+    "our_outcome": "MERGE_FAILED",
+    "our_active_at_fail": 69,
+    "our_message": "NJMerge failed with 69 active nodes remaining: no siblinghood proposal is compatible with the 8 remaining constraint tree(s).",
+    "our_sec": 5.0164,
+    "our_diag": {
+      "njmerge_proposals_examined": 109622,
+      "njmerge_rule1_rejections": 65374,
+      "njmerge_rule2_rejections": 43886,
+      "njmerge_compat_checks": 52392
+    }
+  },
+  {
+    "name": "qc_bme_random_k4_s42",
+    "algorithm": "BME",
+    "k": 4,
+    "seed": 42,
+    "our_outcome": "MERGE_FAILED",
+    "our_active_at_fail": 82,
+    "our_message": "NJMerge failed with 82 active nodes remaining: no siblinghood proposal is compatible with the 4 remaining constraint tree(s).",
+    "our_sec": 4.1491,
+    "our_diag": {
+      "njmerge_proposals_examined": 124682,
+      "njmerge_rule1_rejections": 84746,
+      "njmerge_rule2_rejections": 39587,
+      "njmerge_compat_checks": 41088
+    }
+  },
+  {
+    "name": "qc_bme_random_k8_s42",
+    "algorithm": "BME",
+    "k": 8,
+    "seed": 42,
+    "our_outcome": "MERGE_FAILED",
+    "our_active_at_fail": 13,
+    "our_message": "NJMerge failed with 13 active nodes remaining: no siblinghood proposal is compatible with the 4 remaining constraint tree(s).",
+    "our_sec": 3.4136,
+    "our_diag": {
+      "njmerge_proposals_examined": 80670,
+      "njmerge_rule1_rejections": 33447,
+      "njmerge_rule2_rejections": 46805,
+      "njmerge_compat_checks": 47102
+    }
+  },
+  {
+    "name": "qc_nj_random_k2_s42",
+    "algorithm": "NJ",
+    "k": 2,
+    "seed": 42,
+    "our_outcome": "SUCCESS",
+    "our_active_at_fail": null,
+    "our_message": "",
+    "our_sec": 2.0017,
+    "our_diag": {
+      "njmerge_proposals_examined": 75120,
+      "njmerge_rule1_rejections": 44029,
+      "njmerge_rule2_rejections": 30663,
+      "njmerge_compat_checks": 30675
+    }
+  },
+  {
+    "name": "qc_nj_random_k2_s43",
+    "algorithm": "NJ",
+    "k": 2,
+    "seed": 43,
+    "our_outcome": "SUCCESS",
+    "our_active_at_fail": null,
+    "our_message": "",
+    "our_sec": 4.8428,
+    "our_diag": {
+      "njmerge_proposals_examined": 238533,
+      "njmerge_rule1_rejections": 139431,
+      "njmerge_rule2_rejections": 98674,
+      "njmerge_compat_checks": 98676
+    }
+  },
+  {
+    "name": "qc_nj_random_k2_s44",
+    "algorithm": "NJ",
+    "k": 2,
+    "seed": 44,
+    "our_outcome": "SUCCESS",
+    "our_active_at_fail": null,
+    "our_message": "",
+    "our_sec": 0.7974,
+    "our_diag": {
+      "njmerge_proposals_examined": 1351,
+      "njmerge_rule1_rejections": 295,
+      "njmerge_rule2_rejections": 628,
+      "njmerge_compat_checks": 674
+    }
+  }
+]

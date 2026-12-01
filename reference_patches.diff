@@ -1,0 +1,171 @@
+--- a/python/njmerge.py
++++ b/python/njmerge.py
+@@ -25,7 +25,7 @@
+ from dendropy.calculate.treecompare import false_positives_and_negatives
+ import numpy
+ import os
+-from string import maketrans
++maketrans = str.maketrans
+ import subprocess
+ import sys
+ import time
+@@ -183,9 +183,8 @@
+ 
+         # Not sure if this is necessary, but I re-root the trees a lot.
+         # So better safe than sorry until further testing...
+-        bitstring1 = b.split_as_bitstring()
+-        bitstring2 = bitstring1.translate(maketrans("10", "01"))
+-        bitmask2 = int(bitstring2, 2)
++        leaf_bitmask = tns.taxa_bitmask(labels=get_leaf_set(tree))
++        bitmask2 = leaf_bitmask ^ bitmask1
+         split_to_node_map[bitmask2] = node
+ 
+     return split_to_node_map
+@@ -710,10 +710,12 @@
+ 
+     # Initialize node pool - taken from dendropy
+     node_pool = []
++    nj_distances = {}
++    nj_xsub = {}
+     for t1 in pdm._mapped_taxa:
+         nd = tree.node_factory()
+         nd.taxon = t1
+-        nd._nj_distances = {}
++        nj_distances[nd] = {}
+         node_pool.append(nd)
+ 
+     # Initialize factor - taken from dendropy
+@@ -721,13 +723,13 @@
+ 
+     # Cache calculations - taken from dendropy
+     for nd1 in node_pool:
+-        nd1._nj_xsub = 0.0
++        nj_xsub[nd1] = 0.0
+         for nd2 in node_pool:
+             if nd1 is nd2:
+                 continue
+             d = original_dmatrix[nd1.taxon][nd2.taxon]
+-            nd1._nj_distances[nd2] = d
+-            nd1._nj_xsub += d
++            nj_distances[nd1][nd2] = d
++            nj_xsub[nd1] += d
+ 
+     while n > 1:
+         print("%d joins to go!" % n)
+@@ -739,8 +741,8 @@
+         for idx1, nd1 in enumerate(node_pool[:-1]):
+             idx2 = idx1 + 1
+             for nd2 in node_pool[idx2:]:
+-                v1 = (n - 2) * nd1._nj_distances[nd2]
+-                qvalue = v1 - nd1._nj_xsub - nd2._nj_xsub
++                v1 = (n - 2) * nj_distances[nd1][nd2]
++                qvalue = v1 - nj_xsub[nd1] - nj_xsub[nd2]
+                 pairs.append([idx1, idx2])
+                 qvalues.append(qvalue)
+                 idx2 = idx2 + 1
+@@ -783,32 +785,25 @@
+ 
+         # Delete duplicate constraint trees
+         delete = False
+-        for i, li in enumerate(leaves[:-1]):
+-            j = i + 1
+-            for lj in leaves[j:]:
+-                # print("i=%d j=%d" % (i,j))
+-                if li == lj:
+-                    print("Tree %d equals %d" % (i, j))
+-                    delete = True
+-                    del trees[j]
+-                    del maps[j]
+-                    del leaves[j]
+-                    break
+-                elif li.issubset(lj):
+-                    print("Tree %d contained in %d" % (i, j))
+-                    delete = True
+-                    del trees[i]
+-                    del maps[i]
+-                    del leaves[i]
+-                    break
+-                elif lj.issubset(li):
+-                    print("Tree %d contained in %d" % (j, i))
+-                    delete = True
+-                    del trees[j]
+-                    del maps[j]
+-                    del leaves[j]
+-                    break
+-                j = j + 1
++        changed = True
++        while changed:
++            changed = False
++            for i in range(len(leaves) - 1):
++                for j in range(i + 1, len(leaves)):
++                    if leaves[i] == leaves[j] or leaves[j].issubset(leaves[i]):
++                        delete = True
++                        del trees[j]
++                        del maps[j]
++                        del leaves[j]
++                        changed = True
++                        break
++                    elif leaves[i].issubset(leaves[j]):
++                        delete = True
++                        del trees[i]
++                        del maps[i]
++                        del leaves[i]
++                        changed = True
++                        break
++                if changed:
++                    break
+         if delete:
+             print("%d constraint trees left!" % len(trees))
+ 
+@@ -821,39 +816,39 @@
+             node_pool.remove(node_to_join)
+ 
+         # Calculate the distances for the new node - taken from dendropy
+-        new_node._nj_distances = {}
+-        new_node._nj_xsub = 0.0
++        nj_distances[new_node] = {}
++        nj_xsub[new_node] = 0.0
+         for node in node_pool:
+             # actual node-to-node distances
+             v1 = 0.0
+             for node_to_join in nodes_to_join:
+-                v1 += node._nj_distances[node_to_join]
+-            v3 = nodes_to_join[0]._nj_distances[nodes_to_join[1]]
++                v1 += nj_distances[node][node_to_join]
++            v3 = nj_distances[nodes_to_join[0]][nodes_to_join[1]]
+             dist = 0.5 * (v1 - v3)
+-            new_node._nj_distances[node] = dist
+-            node._nj_distances[new_node] = dist
++            nj_distances[new_node][node] = dist
++            nj_distances[node][new_node] = dist
+ 
+             # Adjust/recalculate the values needed for the Q-matrix
+             # calculations - taken from dendropy
+-            new_node._nj_xsub += dist
+-            node._nj_xsub += dist
++            nj_xsub[new_node] += dist
++            nj_xsub[node] += dist
+             for node_to_join in nodes_to_join:
+-                node._nj_xsub -= node_to_join._nj_distances[node]
++                nj_xsub[node] -= nj_distances[node_to_join][node]
+ 
+         # Clean up - taken from dendropy
+         for node_to_join in nodes_to_join:
+-            del node_to_join._nj_distances
+-            del node_to_join._nj_xsub
++            del nj_distances[node_to_join]
++            del nj_xsub[node_to_join]
+ 
+         # Add the new node to the pool of nodes - taken from dendropy
+         node_pool.append(new_node)
+ 
+         # Adjust count - taken from dendropy
+         n -= 1
+ 
+     # More clean up - taken from dendropy
+     tree.seed_node = node_pool[0]
+-    del tree.seed_node._nj_distances
+-    del tree.seed_node._nj_xsub
++    del nj_distances[tree.seed_node]
++    del nj_xsub[tree.seed_node]
+     return tree

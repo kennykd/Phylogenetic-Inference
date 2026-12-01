@@ -1,0 +1,53 @@
+cluster_sizes=[252, 179]
+diag={"tree_parse_sec": 0.011677888000122039, "merge_core_sec": 0.5508354920002603, "tree_serialize_sec": 0.0048653670000931015, "njmerge_proposals_examined": 900, "njmerge_rule1_rejections": 472, "njmerge_rule2_rejections": 0, "njmerge_compat_checks": 0}
+
+--- SORTED BY TOTTIME ---
+         48840 function calls in 0.567 seconds
+
+   Ordered by: internal time
+   List reduced from 82 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.443    0.443    0.550    0.550 /home/kevin/Documents/GitHub/Phylogenetic-Inference/nj_core.py:691(neighbor_joining_core)
+        8    0.038    0.005    0.038    0.005 {method 'argsort' of 'numpy.ndarray' objects}
+     1278    0.031    0.000    0.031    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+      900    0.005    0.000    0.006    0.000 /home/kevin/Documents/GitHub/Phylogenetic-Inference/nj_core.py:542(is_valid_join)
+      429    0.005    0.000    0.005    0.000 /home/kevin/Documents/GitHub/Phylogenetic-Inference/.venv/lib/python3.12/site-packages/numpy/lib/_index_tricks_impl.py:794(fill_diagonal)
+     1270    0.005    0.000    0.036    0.000 /home/kevin/Documents/GitHub/Phylogenetic-Inference/.venv/lib/python3.12/site-packages/numpy/_core/fromnumeric.py:66(_wrapreduction)
+        2    0.004    0.002    0.012    0.006 /home/kevin/Documents/GitHub/Phylogenetic-Inference/nj_core.py:145(from_newick)
+      428    0.004    0.000    0.006    0.000 /home/kevin/Documents/GitHub/Phylogenetic-Inference/nj_core.py:614(commit_join)
+        2    0.003    0.002    0.004    0.002 /home/kevin/Documents/GitHub/Phylogenetic-Inference/nj_core.py:112(_tokenize_newick)
+        1    0.003    0.003    0.005    0.005 /home/kevin/Documents/GitHub/Phylogenetic-Inference/nj_core.py:72(to_newick)
+    13720    0.003    0.000    0.003    0.000 {method 'append' of 'list' objects}
+     7768    0.002    0.000    0.002    0.000 {method 'add' of 'set' objects}
+      841    0.002    0.000    0.035    0.000 /home/kevin/Documents/GitHub/Phylogenetic-Inference/.venv/lib/python3.12/site-packages/numpy/_core/fromnumeric.py:3187(min)
+        2    0.002    0.001    0.003    0.002 /home/kevin/Documents/GitHub/Phylogenetic-Inference/nj_core.py:263(extract_unrooted_splits)
+      429    0.001    0.000    0.005    0.000 /home/kevin/Documents/GitHub/Phylogenetic-Inference/.venv/lib/python3.12/site-packages/numpy/_core/fromnumeric.py:2342(sum)
+
+
+
+--- SORTED BY CUMULATIVE ---
+         48840 function calls in 0.567 seconds
+
+   Ordered by: cumulative time
+   List reduced from 82 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.001    0.001    0.567    0.567 /home/kevin/Documents/GitHub/Phylogenetic-Inference/njmerge.py:30(njmerge_with_timings)
+        1    0.443    0.443    0.550    0.550 /home/kevin/Documents/GitHub/Phylogenetic-Inference/nj_core.py:691(neighbor_joining_core)
+        8    0.000    0.000    0.039    0.005 /home/kevin/Documents/GitHub/Phylogenetic-Inference/.venv/lib/python3.12/site-packages/numpy/_core/fromnumeric.py:1115(argsort)
+        8    0.000    0.000    0.039    0.005 /home/kevin/Documents/GitHub/Phylogenetic-Inference/.venv/lib/python3.12/site-packages/numpy/_core/fromnumeric.py:48(_wrapfunc)
+        8    0.038    0.005    0.038    0.005 {method 'argsort' of 'numpy.ndarray' objects}
+     1270    0.005    0.000    0.036    0.000 /home/kevin/Documents/GitHub/Phylogenetic-Inference/.venv/lib/python3.12/site-packages/numpy/_core/fromnumeric.py:66(_wrapreduction)
+      841    0.002    0.000    0.035    0.000 /home/kevin/Documents/GitHub/Phylogenetic-Inference/.venv/lib/python3.12/site-packages/numpy/_core/fromnumeric.py:3187(min)
+     1278    0.031    0.000    0.031    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+        2    0.004    0.002    0.012    0.006 /home/kevin/Documents/GitHub/Phylogenetic-Inference/nj_core.py:145(from_newick)
+      428    0.004    0.000    0.006    0.000 /home/kevin/Documents/GitHub/Phylogenetic-Inference/nj_core.py:614(commit_join)
+        1    0.000    0.000    0.006    0.006 /home/kevin/Documents/GitHub/Phylogenetic-Inference/nj_core.py:481(__init__)
+      900    0.005    0.000    0.006    0.000 /home/kevin/Documents/GitHub/Phylogenetic-Inference/nj_core.py:542(is_valid_join)
+      429    0.005    0.000    0.005    0.000 /home/kevin/Documents/GitHub/Phylogenetic-Inference/.venv/lib/python3.12/site-packages/numpy/lib/_index_tricks_impl.py:794(fill_diagonal)
+      429    0.001    0.000    0.005    0.000 /home/kevin/Documents/GitHub/Phylogenetic-Inference/.venv/lib/python3.12/site-packages/numpy/_core/fromnumeric.py:2342(sum)
+        1    0.003    0.003    0.005    0.005 /home/kevin/Documents/GitHub/Phylogenetic-Inference/nj_core.py:72(to_newick)
+
+
+

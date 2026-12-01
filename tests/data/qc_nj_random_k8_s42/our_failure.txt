@@ -1,0 +1,1 @@
+NJMerge failed with 84 active nodes remaining: no siblinghood proposal is compatible with the 8 remaining constraint tree(s).

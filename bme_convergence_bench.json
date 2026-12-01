@@ -1,0 +1,38 @@
+[
+  {
+    "dataset": "h3n2_qc_aligned",
+    "n": 431,
+    "sec": 3.0113,
+    "nni_passes": 6,
+    "nni_swaps": 189,
+    "nni_converged": true,
+    "nni_pass_cap": 300
+  },
+  {
+    "dataset": "random_sym_431",
+    "n": 431,
+    "sec": 3.6344,
+    "nni_passes": 21,
+    "nni_swaps": 313,
+    "nni_converged": true,
+    "nni_pass_cap": 300
+  },
+  {
+    "dataset": "random_sym_1000",
+    "n": 1000,
+    "sec": 25.8034,
+    "nni_passes": 33,
+    "nni_swaps": 608,
+    "nni_converged": true,
+    "nni_pass_cap": 300
+  },
+  {
+    "dataset": "random_sym_2000",
+    "n": 2000,
+    "sec": 121.2548,
+    "nni_passes": 37,
+    "nni_swaps": 1071,
+    "nni_converged": true,
+    "nni_pass_cap": 300
+  }
+]
