@@ -116,7 +116,7 @@ def compute_rf(
     est_newick: str,
     ref_newick: str,
     *,
-    collapse_ref_short_branches: bool = False,
+    collapse_zero_length: bool,
     collapse_threshold: float = 1e-8,
     est_tip_map: Optional[Dict[str, str]] = None,
     ref_tip_map: Optional[Dict[str, str]] = None,
@@ -131,16 +131,20 @@ def compute_rf(
         Newick string of the estimated tree (never branch-collapsed).
     ref_newick : str
         Newick string of the reference tree.
-    collapse_ref_short_branches : bool
-        If True (ONLY for reference trees loaded from files with branch lengths,
-        e.g. Nextstrain), collapses internal branches <= `collapse_threshold`
-        on the reference tree after pruning to shared taxa.
+    collapse_zero_length : bool
+        Required explicit boolean (controlled by the manifest field
+        `collapse_zero_length` per reference tree: True for Nextstrain,
+        always False for synthetic truth and baseline comparisons). When True
+        and the reference tree has numeric branch lengths, collapses internal
+        branches <= `collapse_threshold` after pruning to shared taxa.
     collapse_threshold : float
         Branch-length collapse threshold (default 1e-8).
     est_tip_map : dict, optional
-        Optional tip label renaming map for the estimated tree (e.g. accession -> strain).
+        Optional tip label renaming map for the estimated tree (applied BEFORE
+        computing shared taxa).
     ref_tip_map : dict, optional
-        Optional tip label renaming map for the reference tree.
+        Optional tip label renaming map for the reference tree (applied BEFORE
+        computing shared taxa).
     """
     # Step 1: Parse both trees and find shared leaf names
     est_tree = parse_newick_unrooted(est_newick)
@@ -175,9 +179,9 @@ def compute_rf(
     est_pruned = prune_unrooted_tree(est_tree, shared, tip_map=est_tip_map)
     ref_pruned = prune_unrooted_tree(ref_tree, shared, tip_map=ref_tip_map)
 
-    # Step 3: Collapse internal branches <= 1e-8 ONLY in reference trees loaded with branch lengths
+    # Step 3: Collapse internal branches <= 1e-8 ONLY when manifest collapse_zero_length=True
     n_collapsed = 0
-    if collapse_ref_short_branches and ref_pruned.has_branch_lengths:
+    if collapse_zero_length and ref_pruned.has_branch_lengths:
         ref_pruned, n_collapsed = collapse_short_internal_branches(
             ref_pruned, threshold=collapse_threshold
         )
@@ -231,7 +235,7 @@ def check_constraints_satisfied(
         res = compute_rf(
             merged_newick,
             sub_nwk,
-            collapse_ref_short_branches=False,
+            collapse_zero_length=False,
         )
         if res.n_shared_taxa < 4:
             continue

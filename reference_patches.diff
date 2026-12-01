@@ -21,7 +21,7 @@
          split_to_node_map[bitmask2] = node
  
      return split_to_node_map
-@@ -710,10 +710,12 @@
+@@ -710,10 +709,12 @@
  
      # Initialize node pool - taken from dendropy
      node_pool = []
@@ -35,7 +35,7 @@
          node_pool.append(nd)
  
      # Initialize factor - taken from dendropy
-@@ -721,13 +723,13 @@
+@@ -721,13 +722,13 @@
  
      # Cache calculations - taken from dendropy
      for nd1 in node_pool:
@@ -52,7 +52,7 @@
  
      while n > 1:
          print("%d joins to go!" % n)
-@@ -739,8 +741,8 @@
+@@ -739,8 +740,8 @@
          for idx1, nd1 in enumerate(node_pool[:-1]):
              idx2 = idx1 + 1
              for nd2 in node_pool[idx2:]:
@@ -63,7 +63,7 @@
                  pairs.append([idx1, idx2])
                  qvalues.append(qvalue)
                  idx2 = idx2 + 1
-@@ -783,32 +785,25 @@
+@@ -783,32 +784,27 @@
  
          # Delete duplicate constraint trees
          delete = False
@@ -77,22 +77,6 @@
 -                    del trees[j]
 -                    del maps[j]
 -                    del leaves[j]
--                    break
--                elif li.issubset(lj):
--                    print("Tree %d contained in %d" % (i, j))
--                    delete = True
--                    del trees[i]
--                    del maps[i]
--                    del leaves[i]
--                    break
--                elif lj.issubset(li):
--                    print("Tree %d contained in %d" % (j, i))
--                    delete = True
--                    del trees[j]
--                    del maps[j]
--                    del leaves[j]
--                    break
--                j = j + 1
 +        changed = True
 +        while changed:
 +            changed = False
@@ -113,11 +97,26 @@
 +                        changed = True
 +                        break
 +                if changed:
-+                    break
+                     break
+-                elif li.issubset(lj):
+-                    print("Tree %d contained in %d" % (i, j))
+-                    delete = True
+-                    del trees[i]
+-                    del maps[i]
+-                    del leaves[i]
+-                    break
+-                elif lj.issubset(li):
+-                    print("Tree %d contained in %d" % (j, i))
+-                    delete = True
+-                    del trees[j]
+-                    del maps[j]
+-                    del leaves[j]
+-                    break
+-                j = j + 1
          if delete:
              print("%d constraint trees left!" % len(trees))
  
-@@ -821,39 +816,39 @@
+@@ -821,29 +817,29 @@
              node_pool.remove(node_to_join)
  
          # Calculate the distances for the new node - taken from dendropy
@@ -158,9 +157,7 @@
  
          # Add the new node to the pool of nodes - taken from dendropy
          node_pool.append(new_node)
- 
-         # Adjust count - taken from dendropy
-         n -= 1
+@@ -853,8 +849,8 @@
  
      # More clean up - taken from dendropy
      tree.seed_node = node_pool[0]
@@ -169,3 +166,5 @@
 +    del nj_distances[tree.seed_node]
 +    del nj_xsub[tree.seed_node]
      return tree
+ 
+ 

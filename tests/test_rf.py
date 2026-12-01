@@ -30,7 +30,7 @@ from nj_core import from_newick
 
 def test_rf_six_hand_computed_cases():
     # Case 1: Identical 5-taxon unrooted trees with different rootings and branch lengths
-    r1 = compute_rf("(((A:0.1,B:0.2):0.3,C:0.4):0.5,(D:0.6,E:0.7):0.8);", "((D,E),((B,A),C));")
+    r1 = compute_rf("(((A:0.1,B:0.2):0.3,C:0.4):0.5,(D:0.6,E:0.7):0.8);", "((D,E),((B,A),C));", collapse_zero_length=False)
     assert r1.n_shared_taxa == 5
     assert r1.n_splits_est == 2 and r1.n_splits_ref == 2
     assert r1.shared_splits == 2
@@ -40,7 +40,7 @@ def test_rf_six_hand_computed_cases():
     assert r1.n_collapsed == 0
 
     # Case 2: 4-taxon opposite quartets ((A,B),(C,D)) vs ((A,C),(B,D))
-    r2 = compute_rf("((A,B),(C,D));", "((A,C),(B,D));")
+    r2 = compute_rf("((A,B),(C,D));", "((A,C),(B,D));", collapse_zero_length=False)
     assert r2.n_shared_taxa == 4
     assert r2.n_splits_est == 1 and r2.n_splits_ref == 1
     assert r2.shared_splits == 0
@@ -49,7 +49,7 @@ def test_rf_six_hand_computed_cases():
     assert r2.ref_split_recovery == 0.0
 
     # Case 3: 5-taxon sharing {A,B} split, differing on {D,E} vs {C,E}
-    r3 = compute_rf("(((A,B),C),(D,E));", "(((A,B),D),(C,E));")
+    r3 = compute_rf("(((A,B),C),(D,E));", "(((A,B),D),(C,E));", collapse_zero_length=False)
     assert r3.n_shared_taxa == 5
     assert r3.n_splits_est == 2 and r3.n_splits_ref == 2
     assert r3.shared_splits == 1
@@ -58,11 +58,7 @@ def test_rf_six_hand_computed_cases():
     assert r3.ref_split_recovery == pytest.approx(0.5)
 
     # Case 4: 6-taxon trees differing by 1 NNI swap (2 of 3 splits shared)
-    # Est splits: {A,B}, {C,D}, {E,F} (canon without A: {C,D,E,F}, {C,D}, {E,F})
-    # Ref splits: {A,B}, {C,E}, {D,F} -> wait: swap D and E across central edge?
-    # Better: Est = (((A,B),C),(D,(E,F))) -> splits {A,B}, {A,B,C}, {E,F}
-    #         Ref = (((A,B),D),(C,(E,F))) -> splits {A,B}, {A,B,D}, {E,F}
-    r4 = compute_rf("(((A,B),C),(D,(E,F)));", "(((A,B),D),(C,(E,F)));")
+    r4 = compute_rf("(((A,B),C),(D,(E,F)));", "(((A,B),D),(C,(E,F)));", collapse_zero_length=False)
     assert r4.n_shared_taxa == 6
     assert r4.n_splits_est == 3 and r4.n_splits_ref == 3
     assert r4.shared_splits == 2
@@ -71,7 +67,7 @@ def test_rf_six_hand_computed_cases():
     assert r4.ref_split_recovery == pytest.approx(2.0 / 3.0)
 
     # Case 5: Two unresolved star trees (both split sets empty -> nRF defined as 0.0)
-    r5 = compute_rf("(A,B,C,D,E);", "(E,D,C,B,A);")
+    r5 = compute_rf("(A,B,C,D,E);", "(E,D,C,B,A);", collapse_zero_length=False)
     assert r5.n_shared_taxa == 5
     assert r5.n_splits_est == 0 and r5.n_splits_ref == 0
     assert r5.shared_splits == 0
@@ -80,7 +76,7 @@ def test_rf_six_hand_computed_cases():
     assert math.isnan(r5.ref_split_recovery)
 
     # Case 6: Binary estimated tree vs completely unresolved star reference
-    r6 = compute_rf("(((A,B),C),(D,E));", "(A,B,C,D,E);")
+    r6 = compute_rf("(((A,B),C),(D,E));", "(A,B,C,D,E);", collapse_zero_length=False)
     assert r6.n_shared_taxa == 5
     assert r6.n_splits_est == 2 and r6.n_splits_ref == 0
     assert r6.shared_splits == 0
@@ -90,99 +86,128 @@ def test_rf_six_hand_computed_cases():
 
 
 # =====================================================================
-# 2. POLYTOMOUS REFERENCE & BRANCH COLLAPSING (<= 1e-8)
+# 2. POLYTOMOUS REFERENCE, ROOTED REF, & BRANCH COLLAPSING (<= 1e-8)
 # =====================================================================
 
 def test_rf_polytomous_reference_and_ref_split_recovery():
-    # Binary estimate refines polytomous reference: recovers 2/2 ref splits,
-    # has 1 extra split {C,D} -> RF_raw = 1, nRF = 1/(3+2) = 0.2, recovery = 1.0
     est_refine = "(((A,B),(C,D)),(E,F));"
     ref_poly = "((A,B),C,D,(E,F));"
-    r_full = compute_rf(est_refine, ref_poly)
+    r_full = compute_rf(est_refine, ref_poly, collapse_zero_length=False)
     assert r_full.n_splits_est == 3 and r_full.n_splits_ref == 2
     assert r_full.shared_splits == 2
     assert r_full.rf_raw == 1
     assert r_full.nrf == pytest.approx(1.0 / 5.0)
     assert r_full.ref_split_recovery == pytest.approx(1.0)
 
-    # Binary estimate conflicts with {A,B} but recovers {E,F}: shared=1, RF_raw=3, nRF=0.6, recovery=0.5
     est_partial = "(((A,C),(B,D)),(E,F));"
-    r_part = compute_rf(est_partial, ref_poly)
+    r_part = compute_rf(est_partial, ref_poly, collapse_zero_length=False)
     assert r_part.shared_splits == 1
     assert r_part.rf_raw == 3
     assert r_part.nrf == pytest.approx(3.0 / 5.0)
     assert r_part.ref_split_recovery == pytest.approx(0.5)
 
 
+def test_rf_rooted_reference_matches_unrooted_same_tree():
+    """Fix 3(a): A rooted reference (bifurcating root) gives RF=0 and equal split counts against the same tree unrooted."""
+    rooted_ref = "(((A:0.1,B:0.1):0.2,C:0.3):0.4,((D:0.1,E:0.1):0.2,F:0.3):0.5);"
+    unrooted_est = "((A:0.1,B:0.1):0.2,C:0.3,((D:0.1,E:0.1):0.2,F:0.3):0.9);"
+    res = compute_rf(unrooted_est, rooted_ref, collapse_zero_length=False)
+    assert res.n_shared_taxa == 6
+    assert res.n_splits_est == res.n_splits_ref == 3
+    assert res.shared_splits == 3
+    assert res.rf_raw == 0
+    assert res.nrf == 0.0
+    assert res.ref_split_recovery == 1.0
+
+
 def test_rf_collapse_short_internal_branches_reference_only():
-    # Reference has 2 internal branches <= 1e-8 (0.0 and 5e-9) and 1 branch > 1e-8 (0.02)
-    ref_with_short = "(((A:0.1,B:0.1):0.02,C:0.1):0.0,(D:0.1,(E:0.1,F:0.1):5e-9):0.05);"
-    # Estimated has tiny internal branches too, which must NEVER be collapsed!
     est_with_short = "(((A:0.1,B:0.1):0.0,D:0.1):1e-12,(C:0.1,(E:0.1,F:0.1):0.0):0.0);"
-
-    # When collapse_ref_short_branches=True:
-    # In ref_with_short, suppressing root merges 0.0 and 0.05 -> 0.05 (> 1e-8)!
-    # Only (E,F) internal edge has length 5e-9 <= 1e-8 -> n_collapsed == 1.
-    # Let's also test a tree where TWO internal edges are <= 1e-8 after unrooting:
     ref_two_short = "(((A:0.1,B:0.1):1e-9,C:0.1):0.05,(D:0.1,(E:0.1,F:0.1):0.0):0.05);"
-    r_col = compute_rf(est_with_short, ref_two_short, collapse_ref_short_branches=True)
-    assert r_col.n_collapsed == 2
-    assert r_col.n_splits_ref == 1  # only the 0.10 central split {A,B,C}|{D,E,F} survives
-    assert r_col.n_splits_est == 3  # estimated tree NEVER collapsed even though its edges are 0.0 / 1e-12
 
-    # When collapse_ref_short_branches=False (e.g. synthetic truth): ZERO branches collapsed
-    r_nocol = compute_rf(est_with_short, ref_two_short, collapse_ref_short_branches=False)
+    # Fix 3(c): collapse_zero_length is required (no default argument)
+    with pytest.raises(TypeError):
+        compute_rf(est_with_short, ref_two_short)  # type: ignore[call-arg]
+
+    r_col = compute_rf(est_with_short, ref_two_short, collapse_zero_length=True)
+    assert r_col.n_collapsed == 2
+    assert r_col.n_splits_ref == 1
+    assert r_col.n_splits_est == 3
+
+    r_nocol = compute_rf(est_with_short, ref_two_short, collapse_zero_length=False)
     assert r_nocol.n_collapsed == 0
     assert r_nocol.n_splits_ref == 3
 
-    # Reference without branch lengths: n_collapsed == 0 even if flag is True
-    r_nobl = compute_rf(est_with_short, "(((A,B),C),(D,(E,F)));", collapse_ref_short_branches=True)
+    r_nobl = compute_rf(est_with_short, "(((A,B),C),(D,(E,F)));", collapse_zero_length=True)
     assert r_nobl.n_collapsed == 0
     assert r_nobl.n_splits_ref == 3
 
 
 # =====================================================================
-# 3. DIFFERENT TAXON SETS, < 4 SHARED TAXA, TIP RENAMING
+# 3. DIFFERENT TAXON SETS, < 4 SHARED TAXA, TIP RENAMING (est & ref)
 # =====================================================================
 
 def test_rf_different_taxon_sets_and_fewer_than_4_shared():
-    # Partial overlap: shared = {A,B,C,D,E,F}; extra X,Y in est and Z,W in ref
     est = "((((A,X),B),C),((D,Y),(E,F)));"
     ref = "(((A,B),(C,Z)),((D,W),(E,F)));"
-    res = compute_rf(est, ref)
+    res = compute_rf(est, ref, collapse_zero_length=False)
     assert res.n_shared_taxa == 6
-    # Induced on {A..F}: both are (((A,B),C),(D,(E,F))) -> exact match!
     assert res.rf_raw == 0
     assert res.nrf == 0.0
     assert res.ref_split_recovery == 1.0
 
-    # Fewer than 4 shared taxa -> NaN with explicit reason
     for n_sh, ref_t in [
         (0, "((W,X),(Y,Z));"),
         (2, "((A,B),(Y,Z));"),
         (3, "((A,B),(C,Z));"),
     ]:
-        r_low = compute_rf("((A,B),(C,D));", ref_t)
+        r_low = compute_rf("((A,B),(C,D));", ref_t, collapse_zero_length=False)
         assert r_low.n_shared_taxa == n_sh
         assert math.isnan(r_low.nrf)
         assert math.isnan(r_low.ref_split_recovery)
         assert r_low.rf_raw is None
         assert "fewer than 4" in r_low.reason
 
-    # Tip mapping (accession -> Nextstrain strain with quotes & slashes)
+    # est_tip_map (accession -> Nextstrain strain)
     est_acc = "((ACC1,ACC2),(ACC3,ACC4));"
     ref_ns = "(('A/New York/1/2023':0.01,'A/Minnesota/2/2024':0.02):0.03,('A/Texas/3/2023':0.01,'A/Ohio/4/2024':0.02):0.03);"
-    tip_map = {
+    acc_to_strain = {
         "ACC1": "A/New York/1/2023",
         "ACC2": "A/Minnesota/2/2024",
         "ACC3": "A/Texas/3/2023",
         "ACC4": "A/Ohio/4/2024",
     }
-    r_map = compute_rf(est_acc, ref_ns, collapse_ref_short_branches=True, est_tip_map=tip_map)
+    r_map = compute_rf(est_acc, ref_ns, collapse_zero_length=True, est_tip_map=acc_to_strain)
     assert r_map.n_shared_taxa == 4
     assert r_map.rf_raw == 0
     assert r_map.nrf == 0.0
     assert r_map.ref_split_recovery == 1.0
+
+
+def test_rf_ref_tip_map_applied_before_shared_taxa():
+    """Fix 3(b): ref_tip_map (strain -> accession) applied BEFORE computing shared taxa produces exact n_shared_taxa."""
+    est_acc = "(((PQ1,PQ2),PQ3),(PQ4,(PQ5,EXTRA_ACC)));"
+    ref_strain = (
+        "((('A/Minnesota/1/2024':0.01,'A/New York/2/2024':0.01):0.02,'A/Texas/3/2024':0.02):0.03,"
+        "('A/Ohio/4/2024':0.02,('A/Utah/5/2024':0.01,'A/Unmatched/99/2024':0.01):0.02):0.03);"
+    )
+    strain_to_acc = {
+        "A/Minnesota/1/2024": "PQ1",
+        "A/New York/2/2024": "PQ2",
+        "A/Texas/3/2024": "PQ3",
+        "A/Ohio/4/2024": "PQ4",
+        "A/Utah/5/2024": "PQ5",
+    }
+    # Without ref_tip_map, 0 shared taxa
+    r_unmapped = compute_rf(est_acc, ref_strain, collapse_zero_length=True)
+    assert r_unmapped.n_shared_taxa == 0
+    assert math.isnan(r_unmapped.nrf)
+
+    # With ref_tip_map applied before shared taxa: exactly 5 shared taxa and RF == 0
+    r_mapped = compute_rf(est_acc, ref_strain, collapse_zero_length=True, ref_tip_map=strain_to_acc)
+    assert r_mapped.n_shared_taxa == 5
+    assert r_mapped.rf_raw == 0
+    assert r_mapped.nrf == 0.0
+    assert r_mapped.ref_split_recovery == 1.0
 
 
 def test_tree_helpers_binary_and_colless():
@@ -256,7 +281,7 @@ for pair_idx in range(200):
     n = int(rng.integers(5, 61))
     nwk1 = random_binary_newick(n, rng)
     nwk2 = random_binary_newick(n, rng)
-    our = compute_rf(nwk1, nwk2, collapse_ref_short_branches=False)
+    our = compute_rf(nwk1, nwk2, collapse_zero_length=False)
 
     tns = dendropy.TaxonNamespace([f"T{i:03d}" for i in range(n)])
     dt1 = dendropy.Tree.get(data=nwk1, schema="newick", taxon_namespace=tns, rooting="force-unrooted")

@@ -781,9 +781,8 @@ def neighbor_joining_core(
             root=3,
         )
 
-    # Stable global ID rank per taxon (invariant to input taxon ordering & swap-with-last)
-    sorted_ranks = {name: rank for rank, name in enumerate(sorted(taxa))}
-    active_keys: List[int] = [sorted_ranks[name] for name in taxa]
+    # Positional taxon IDs (0..n-1): completely label-independent & invariant to swap-with-last (Fix 2)
+    active_keys: List[int] = list(range(n))
 
     # Set up constraint tracker if NJMerge mode
     tracker: Optional[_NJMergeConstraints] = None

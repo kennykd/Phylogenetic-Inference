@@ -55,40 +55,45 @@ def run_baseline(
     final_newick: Optional[str] = None
     tree = None
 
-    # Phase 3: call gc.collect() immediately before t0
+    # Phase 3 & Fix 5: gc.collect() immediately before t0; gc.disable() during t0..t1
     gc.collect()
+    gc_was_enabled = gc.isenabled()
+    gc.disable()
+    try:
+        # Exact baseline timer start (t0)
+        t0 = time.perf_counter()
 
-    # Exact baseline timer start (t0)
-    t0 = time.perf_counter()
+        # S1: Distance matrix from pre-encoded uint8 codes
+        t_dm0 = time.perf_counter()
+        dm = compute_dm_from_codes(codes, model=distance_model, kernel=dm_kernel)
+        t_dm1 = time.perf_counter()
 
-    # S1: Distance matrix from pre-encoded uint8 codes
-    t_dm0 = time.perf_counter()
-    dm = compute_dm_from_codes(codes, model=distance_model, kernel=dm_kernel)
-    t_dm1 = time.perf_counter()
+        # Tree build (recorded in t_tree; t_send and t_wait remain None/empty for baseline per Fix 4)
+        t_tree0 = time.perf_counter()
+        if algo == "NJ":
+            tree = build_nj(taxa, dm)
+        else:
+            tree, bme_stats = build_bme(
+                taxa,
+                dm,
+                nni=True,
+                max_nni_passes=bme_max_nni_passes,
+                return_stats=True,
+            )
+            nni_passes = int(bme_stats["nni_passes"])
+            nni_converged = bool(bme_stats["nni_converged"])
+        t_tree1 = time.perf_counter()
 
-    # Tree build (mapped to t_wait for unified stage breakdown; t_merge/t_partition/t_send/t_parse = 0)
-    t_build0 = time.perf_counter()
-    if algo == "NJ":
-        tree = build_nj(taxa, dm)
-    else:
-        tree, bme_stats = build_bme(
-            taxa,
-            dm,
-            nni=True,
-            max_nni_passes=bme_max_nni_passes,
-            return_stats=True,
-        )
-        nni_passes = int(bme_stats["nni_passes"])
-        nni_converged = bool(bme_stats["nni_converged"])
-    t_build1 = time.perf_counter()
+        # Final Newick string serialization
+        t_nwk0 = time.perf_counter()
+        final_newick = to_newick(tree)
+        t_nwk1 = time.perf_counter()
 
-    # Final Newick string serialization
-    t_nwk0 = time.perf_counter()
-    final_newick = to_newick(tree)
-    t_nwk1 = time.perf_counter()
-
-    # Exact baseline timer end (t1): immediately after final Newick string exists in memory
-    t1 = time.perf_counter()
+        # Exact baseline timer end (t1): immediately after final Newick string exists in memory
+        t1 = time.perf_counter()
+    finally:
+        if gc_was_enabled:
+            gc.enable()
 
     # --- EVERYTHING BELOW IS OUTSIDE TIMERS ---
     assert "skbio" not in sys.modules, "skbio must not be imported during baseline!"
@@ -97,9 +102,10 @@ def run_baseline(
     timings = build_stage_timings(
         t_pipeline=t1 - t0,
         t_dm=t_dm1 - t_dm0,
+        t_tree=t_tree1 - t_tree0,
         t_partition=0.0,
-        t_send=0.0,
-        t_wait=t_build1 - t_build0,
+        t_send=None,
+        t_wait=None,
         t_parse=0.0,
         t_merge=0.0,
         t_final_newick=t_nwk1 - t_nwk0,
@@ -112,7 +118,7 @@ def run_baseline(
     if not timings.is_timing_valid():
         status = "INVALID_OUTPUT"
         error_message = (
-            f"timing: t_other={timings.t_other:.6f}s exceeds 2% of T_pipeline={timings.t_pipeline:.6f}s"
+            f"timing: t_other={timings.t_other:.6f}s exceeds max(2% of T_pipeline, 3 ms)"
         )
     else:
         try:

@@ -24,6 +24,7 @@ import numpy as np
 from reconstruction import compute_distance_rows, encode_sequences, load_fasta
 
 TIMING_GAP_FRACTION_LIMIT = 0.02
+TIMING_GAP_ABS_FLOOR_SEC = 0.003  # 3 ms absolute floor (Fix 4)
 
 
 @dataclass(frozen=True)
@@ -85,9 +86,10 @@ def compute_dm_from_codes(
 class StageTimings:
     t_pipeline: float
     t_dm: float
+    t_tree: Optional[float]
     t_partition: float
-    t_send: float
-    t_wait: float
+    t_send: Optional[float]
+    t_wait: Optional[float]
     t_parse: float
     t_merge: float
     t_final_newick: float
@@ -99,26 +101,34 @@ class StageTimings:
     def stage_sum(self) -> float:
         return (
             self.t_dm
+            + (self.t_tree if self.t_tree is not None else 0.0)
             + self.t_partition
-            + self.t_send
-            + self.t_wait
+            + (self.t_send if self.t_send is not None else 0.0)
+            + (self.t_wait if self.t_wait is not None else 0.0)
             + self.t_parse
             + self.t_merge
             + self.t_final_newick
         )
 
-    def is_timing_valid(self, limit: float = TIMING_GAP_FRACTION_LIMIT) -> bool:
-        if self.t_pipeline <= 0.0:
-            return True
-        return abs(self.t_other) <= limit * self.t_pipeline
+    def is_timing_valid(
+        self,
+        limit: float = TIMING_GAP_FRACTION_LIMIT,
+        abs_floor_sec: float = TIMING_GAP_ABS_FLOOR_SEC,
+    ) -> bool:
+        """
+        Fix 4 validity rule: invalid ONLY if t_other > max(2% of T_pipeline, 3 ms).
+        """
+        threshold = max(limit * self.t_pipeline, abs_floor_sec)
+        return self.t_other <= threshold
 
-    def to_dict(self) -> Dict[str, float]:
+    def to_dict(self) -> Dict[str, Optional[float]]:
         return {
             "T_pipeline": round(self.t_pipeline, 6),
             "t_dm": round(self.t_dm, 6),
+            "t_tree": round(self.t_tree, 6) if self.t_tree is not None else None,
             "t_partition": round(self.t_partition, 6),
-            "t_send": round(self.t_send, 6),
-            "t_wait": round(self.t_wait, 6),
+            "t_send": round(self.t_send, 6) if self.t_send is not None else None,
+            "t_wait": round(self.t_wait, 6) if self.t_wait is not None else None,
             "t_parse": round(self.t_parse, 6),
             "t_merge": round(self.t_merge, 6),
             "t_final_newick": round(self.t_final_newick, 6),
@@ -133,18 +143,20 @@ def build_stage_timings(
     t_pipeline: float,
     t_dm: float,
     t_partition: float,
-    t_send: float,
-    t_wait: float,
+    t_send: Optional[float],
+    t_wait: Optional[float],
     t_parse: float,
     t_merge: float,
     t_final_newick: float,
+    t_tree: Optional[float] = None,
     t_spawn: float = 0.0,
 ) -> StageTimings:
     stage_sum = (
         t_dm
+        + (t_tree if t_tree is not None else 0.0)
         + t_partition
-        + t_send
-        + t_wait
+        + (t_send if t_send is not None else 0.0)
+        + (t_wait if t_wait is not None else 0.0)
         + t_parse
         + t_merge
         + t_final_newick
@@ -153,9 +165,10 @@ def build_stage_timings(
     return StageTimings(
         t_pipeline=float(t_pipeline),
         t_dm=float(t_dm),
+        t_tree=float(t_tree) if t_tree is not None else None,
         t_partition=float(t_partition),
-        t_send=float(t_send),
-        t_wait=float(t_wait),
+        t_send=float(t_send) if t_send is not None else None,
+        t_wait=float(t_wait) if t_wait is not None else None,
         t_parse=float(t_parse),
         t_merge=float(t_merge),
         t_final_newick=float(t_final_newick),

@@ -147,7 +147,7 @@ def _post_validate_output(
     if not timings.is_timing_valid():
         return (
             STATUS_INVALID_OUTPUT,
-            f"timing: t_other={timings.t_other:.6f}s exceeds 2% of T_pipeline={timings.t_pipeline:.6f}s",
+            f"timing: t_other={timings.t_other:.6f}s exceeds max(2% of T_pipeline, 3 ms)",
             0,
             None,
         )
@@ -412,8 +412,10 @@ def run_distributed(
         t_spawn1 = time.perf_counter()
         t_spawn = t_spawn1 - t_spawn0
 
-        # --- Phase 3: gc.collect() immediately before t0 ---
+        # --- Phase 3 & Fix 5: gc.collect() immediately before t0; gc.disable() during t0..t1 ---
         gc.collect()
+        gc_was_enabled = gc.isenabled()
+        gc.disable()
 
         bytes_sent = 0
         bytes_received = 0
@@ -621,6 +623,8 @@ def run_distributed(
 
         # Exact distributed timer end (t1): immediately after final Newick exists in memory
         t1 = time.perf_counter()
+        if gc_was_enabled:
+            gc.enable()
 
         # --- EVERYTHING BELOW IS OUTSIDE TIMERS ---
         assert "skbio" not in sys.modules, "skbio must not be imported in coordinator!"
@@ -693,6 +697,8 @@ def run_distributed(
             worker_thread_info=worker_thread_info,
         )
     finally:
+        if not gc.isenabled():
+            gc.enable()
         _reap_workers(router, ctx, procs, ready_identities)
 
 
@@ -725,8 +731,10 @@ def run_serial_subsets(
     coord_tp = thread_env.get_threadpool_info()
     thread_env.verify_thread_limit(blas_threads, coord_tp)
 
-    # Phase 3: gc.collect() immediately before t0
+    # Phase 3 & Fix 5: gc.collect() immediately before t0; gc.disable() during t0..t1
     gc.collect()
+    gc_was_enabled = gc.isenabled()
+    gc.disable()
 
     njmerge_diag: Dict[str, Any] = {}
     compute_secs: List[float] = []
@@ -734,121 +742,125 @@ def run_serial_subsets(
     nni_conv_list: List[bool] = []
     sub_index_newicks: List[str] = []
 
-    # Exact serial-subsets timer start (t0)
-    t0 = time.perf_counter()
-
-    # S1: Distance matrix
-    t_s1_0 = time.perf_counter()
-    dm = compute_dm_from_codes(codes, model=distance_model, kernel=dm_kernel)
-    t_s1_1 = time.perf_counter()
-
-    # S2: Partition
-    t_s2_0 = time.perf_counter()
-    part = partition_taxa(
-        dm,
-        k=k_nominal,
-        strategy=strategy,
-        seed=seed,
-        min_cluster_size=min_cluster_size,
-    )
-    t_s2_1 = time.perf_counter()
-
-    # S3/S4: In-process sequential slicing, tree build, and Newick serialization (same round trip)
-    t_s3_0 = time.perf_counter()
-    sub_dms: List[tuple[List[int], np.ndarray]] = [
-        (gids, np.ascontiguousarray(dm[np.ix_(gids, gids)], dtype=np.float64))
-        for gids in part.subsets
-    ]
-    t_s3_1 = time.perf_counter()
-
-    t_s4_0 = t_s3_1
-    for gids, sub_dm in sub_dms:
-        index_labels = [str(gid) for gid in gids]
-        tc0 = time.perf_counter()
-        if algo == "NJ":
-            st = build_nj(index_labels, sub_dm)
-        else:
-            st, bme_stats = build_bme(
-                index_labels,
-                sub_dm,
-                nni=True,
-                max_nni_passes=bme_max_nni_passes,
-                return_stats=True,
-            )
-            nni_passes_list.append(int(bme_stats["nni_passes"]))
-            nni_conv_list.append(bool(bme_stats["nni_converged"]))
-        tc1 = time.perf_counter()
-        compute_secs.append(tc1 - tc0)
-        sub_index_newicks.append(to_newick(st))
-    t_s4_1 = time.perf_counter()
-
-    # S5: Parse subtree Newicks & remap decimal IDs to real taxa
-    t_s5_0 = time.perf_counter()
-    constraint_trees: List[TreeStruct] = [
-        _remap_decimal_tips(from_newick(nw), taxa) for nw in sub_index_newicks
-    ]
-    t_s5_1 = time.perf_counter()
-
-    # S6: NJMerge core
-    t_s6_0 = time.perf_counter()
-    merge_failed_exc: Optional[NJMergeFailure] = None
-    merged_tree: Optional[TreeStruct] = None
     try:
-        merged_tree = neighbor_joining_core(
-            taxa,
+        # Exact serial-subsets timer start (t0)
+        t0 = time.perf_counter()
+
+        # S1: Distance matrix
+        t_s1_0 = time.perf_counter()
+        dm = compute_dm_from_codes(codes, model=distance_model, kernel=dm_kernel)
+        t_s1_1 = time.perf_counter()
+
+        # S2: Partition
+        t_s2_0 = time.perf_counter()
+        part = partition_taxa(
             dm,
-            constraints=constraint_trees,
-            diagnostics=njmerge_diag,
-        )
-    except NJMergeFailure as exc:
-        merge_failed_exc = exc
-        if exc.diagnostics:
-            njmerge_diag.update(exc.diagnostics)
-    t_s6_1 = time.perf_counter()
-
-    if merge_failed_exc is not None:
-        t1_fail = time.perf_counter()
-        timings_mf = build_stage_timings(
-            t_pipeline=t1_fail - t0,
-            t_dm=t_s1_1 - t_s1_0,
-            t_partition=t_s2_1 - t_s2_0,
-            t_send=t_s3_1 - t_s3_0,
-            t_wait=t_s4_1 - t_s4_0,
-            t_parse=t_s5_1 - t_s5_0,
-            t_merge=t_s6_1 - t_s6_0,
-            t_final_newick=0.0,
-            t_spawn=0.0,
-        )
-        return PipelineRunResult(
-            status=STATUS_MERGE_FAILED,
-            error_message=str(merge_failed_exc),
-            execution_mode="serial-subsets",
-            algorithm=algo,
+            k=k_nominal,
             strategy=strategy,
-            k_nominal=k_nominal,
-            effective_k=part.effective_k,
-            cluster_sizes_premerge=part.cluster_sizes_premerge,
-            cluster_sizes=part.cluster_sizes,
-            newick=None,
-            timings=timings_mf,
-            bytes_sent=0,
-            bytes_received=0,
-            worker_diagnostics=compute_worker_diagnostics(compute_secs, t_s4_1 - t_s4_0, part.effective_k),
-            njmerge_diagnostics=njmerge_diag,
-            n_tips_output=0,
-            nni_passes_max=max(nni_passes_list) if nni_passes_list else None,
-            nni_converged=all(nni_conv_list) if nni_conv_list else None,
-            constraints_satisfied=None,
+            seed=seed,
+            min_cluster_size=min_cluster_size,
         )
+        t_s2_1 = time.perf_counter()
 
-    # S7: Final Newick string serialization
-    t_s7_0 = time.perf_counter()
-    assert merged_tree is not None
-    final_newick = to_newick(merged_tree)
-    t_s7_1 = time.perf_counter()
+        # S3/S4: In-process sequential slicing, tree build, and Newick serialization (same round trip)
+        t_s3_0 = time.perf_counter()
+        sub_dms: List[tuple[List[int], np.ndarray]] = [
+            (gids, np.ascontiguousarray(dm[np.ix_(gids, gids)], dtype=np.float64))
+            for gids in part.subsets
+        ]
+        t_s3_1 = time.perf_counter()
 
-    # Exact serial-subsets timer end (t1)
-    t1 = time.perf_counter()
+        t_s4_0 = t_s3_1
+        for gids, sub_dm in sub_dms:
+            index_labels = [str(gid) for gid in gids]
+            tc0 = time.perf_counter()
+            if algo == "NJ":
+                st = build_nj(index_labels, sub_dm)
+            else:
+                st, bme_stats = build_bme(
+                    index_labels,
+                    sub_dm,
+                    nni=True,
+                    max_nni_passes=bme_max_nni_passes,
+                    return_stats=True,
+                )
+                nni_passes_list.append(int(bme_stats["nni_passes"]))
+                nni_conv_list.append(bool(bme_stats["nni_converged"]))
+            tc1 = time.perf_counter()
+            compute_secs.append(tc1 - tc0)
+            sub_index_newicks.append(to_newick(st))
+        t_s4_1 = time.perf_counter()
+
+        # S5: Parse subtree Newicks & remap decimal IDs to real taxa
+        t_s5_0 = time.perf_counter()
+        constraint_trees: List[TreeStruct] = [
+            _remap_decimal_tips(from_newick(nw), taxa) for nw in sub_index_newicks
+        ]
+        t_s5_1 = time.perf_counter()
+
+        # S6: NJMerge core
+        t_s6_0 = time.perf_counter()
+        merge_failed_exc: Optional[NJMergeFailure] = None
+        merged_tree: Optional[TreeStruct] = None
+        try:
+            merged_tree = neighbor_joining_core(
+                taxa,
+                dm,
+                constraints=constraint_trees,
+                diagnostics=njmerge_diag,
+            )
+        except NJMergeFailure as exc:
+            merge_failed_exc = exc
+            if exc.diagnostics:
+                njmerge_diag.update(exc.diagnostics)
+        t_s6_1 = time.perf_counter()
+
+        if merge_failed_exc is not None:
+            t1_fail = time.perf_counter()
+            timings_mf = build_stage_timings(
+                t_pipeline=t1_fail - t0,
+                t_dm=t_s1_1 - t_s1_0,
+                t_partition=t_s2_1 - t_s2_0,
+                t_send=t_s3_1 - t_s3_0,
+                t_wait=t_s4_1 - t_s4_0,
+                t_parse=t_s5_1 - t_s5_0,
+                t_merge=t_s6_1 - t_s6_0,
+                t_final_newick=0.0,
+                t_spawn=0.0,
+            )
+            return PipelineRunResult(
+                status=STATUS_MERGE_FAILED,
+                error_message=str(merge_failed_exc),
+                execution_mode="serial-subsets",
+                algorithm=algo,
+                strategy=strategy,
+                k_nominal=k_nominal,
+                effective_k=part.effective_k,
+                cluster_sizes_premerge=part.cluster_sizes_premerge,
+                cluster_sizes=part.cluster_sizes,
+                newick=None,
+                timings=timings_mf,
+                bytes_sent=0,
+                bytes_received=0,
+                worker_diagnostics=compute_worker_diagnostics(compute_secs, t_s4_1 - t_s4_0, part.effective_k),
+                njmerge_diagnostics=njmerge_diag,
+                n_tips_output=0,
+                nni_passes_max=max(nni_passes_list) if nni_passes_list else None,
+                nni_converged=all(nni_conv_list) if nni_conv_list else None,
+                constraints_satisfied=None,
+            )
+
+        # S7: Final Newick string serialization
+        t_s7_0 = time.perf_counter()
+        assert merged_tree is not None
+        final_newick = to_newick(merged_tree)
+        t_s7_1 = time.perf_counter()
+
+        # Exact serial-subsets timer end (t1)
+        t1 = time.perf_counter()
+    finally:
+        if gc_was_enabled:
+            gc.enable()
 
     # --- EVERYTHING BELOW IS OUTSIDE TIMERS ---
     assert "skbio" not in sys.modules, "skbio must not be imported during serial-subsets!"

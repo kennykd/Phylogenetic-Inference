@@ -154,6 +154,8 @@ def test_parallel_and_serial_subsets_byte_identical_and_stage_sum_valid(algorith
     base = run_baseline(taxa, codes, algorithm=algorithm)
     assert base.status == STATUS_SUCCESS
     assert base.timings.is_timing_valid()
+    assert base.timings.t_tree is not None and base.timings.t_tree >= 0.0
+    assert base.timings.t_send is None and base.timings.t_wait is None
     assert base.newick is not None
 
     par = run_distributed(
@@ -273,40 +275,79 @@ def test_slow_rf_scoring_outside_timers_changes_no_timer():
 
     # Simulate slow RF scoring post-run
     time.sleep(0.3)
-    rf = compute_rf(res.newick, base.newick)
+    rf = compute_rf(res.newick, base.newick, collapse_zero_length=False)
     assert rf.n_shared_taxa == 24
     assert res.timings.t_pipeline == t_pipe_before
     assert res.timings.t_end_to_end == t_e2e_before
 
 
-def test_timing_gap_over_2_percent_flagged_invalid():
-    bad = build_stage_timings(
-        t_pipeline=1.0,
-        t_dm=0.2,
-        t_partition=0.1,
-        t_send=0.05,
-        t_wait=0.3,
-        t_parse=0.05,
-        t_merge=0.2,
-        t_final_newick=0.05,
-        t_spawn=0.1,
+def test_timing_gap_over_max_2pct_or_3ms_flagged_invalid():
+    """Fix 4: invalid ONLY if t_other > max(2% of T_pipeline, 3 ms)."""
+    # T=1.0s -> threshold=0.02s; t_other=0.05s > 0.02s -> INVALID
+    bad_rel = build_stage_timings(
+        t_pipeline=1.0, t_dm=0.2, t_partition=0.1, t_send=0.05,
+        t_wait=0.3, t_parse=0.05, t_merge=0.2, t_final_newick=0.05, t_spawn=0.1,
     )
-    # sum = 0.95 -> t_other = 0.05 (5% > 2%)
-    assert not bad.is_timing_valid()
+    assert not bad_rel.is_timing_valid()
 
-    good = build_stage_timings(
-        t_pipeline=1.0,
-        t_dm=0.2,
-        t_partition=0.1,
-        t_send=0.05,
-        t_wait=0.35,
-        t_parse=0.05,
-        t_merge=0.2,
-        t_final_newick=0.04,
-        t_spawn=0.1,
+    # T=0.05s -> 2% = 1ms, but floor = 3ms; t_other = 2ms <= 3ms -> VALID
+    good_floor = build_stage_timings(
+        t_pipeline=0.050, t_dm=0.010, t_partition=0.005, t_send=0.003,
+        t_wait=0.020, t_parse=0.002, t_merge=0.007, t_final_newick=0.001, t_spawn=0.0,
     )
-    # sum = 0.99 -> t_other = 0.01 (1% <= 2%)
-    assert good.is_timing_valid()
+    assert good_floor.t_other == pytest.approx(0.002)
+    assert good_floor.is_timing_valid()
+
+    # T=0.05s -> t_other = 4ms > max(1ms, 3ms) -> INVALID
+    bad_floor = build_stage_timings(
+        t_pipeline=0.050, t_dm=0.010, t_partition=0.005, t_send=0.003,
+        t_wait=0.018, t_parse=0.002, t_merge=0.007, t_final_newick=0.001, t_spawn=0.0,
+    )
+    assert bad_floor.t_other == pytest.approx(0.004)
+    assert not bad_floor.is_timing_valid()
+
+    # Baseline uses t_tree with t_send=None, t_wait=None
+    base_good = build_stage_timings(
+        t_pipeline=1.0, t_dm=0.2, t_tree=0.78, t_partition=0.0, t_send=None,
+        t_wait=None, t_parse=0.0, t_merge=0.0, t_final_newick=0.01, t_spawn=0.0,
+    )
+    assert base_good.t_send is None and base_good.t_wait is None
+    assert base_good.is_timing_valid()
+
+
+def test_bme_insertion_order_is_numeric_ascending_global_index_not_string_sorted():
+    """
+    Fix 2(b): Verify BME taxon insertion order in workers (parallel) and serial-subsets
+    is numeric ascending global index (e.g. [0, 2, 5, 10, 11, 12]), NEVER string-sorted
+    ('0','10','11','12','2','5').
+    """
+    from benchmark.timing import compute_dm_from_codes
+    from nj_core import to_newick
+    from tree_methods import build_bme
+
+    # Construct 16 taxa where indices cross the 9->10 lexicographic boundary
+    taxa, codes = _make_ladder_alignment(n_taxa=16, seq_len=200, seed=77)
+    dm = compute_dm_from_codes(codes, model="jc69", kernel="matmul")
+
+    # Run k=1 so the entire 16-taxon subset [0,1,...,15] goes to worker w0 and serial-subsets
+    par = run_distributed(taxa=taxa, codes=codes, k_nominal=1, algorithm="BME", strategy="random", seed=42)
+    ser = run_serial_subsets(taxa=taxa, codes=codes, k_nominal=1, algorithm="BME", strategy="random", seed=42)
+    assert par.status == ser.status == STATUS_SUCCESS
+    assert par.newick == ser.newick
+
+    # Direct build_bme in numeric ascending order [0..15]
+    direct_numeric = to_newick(build_bme(taxa, dm))
+    # Both worker and serial-subsets must match numeric ascending order (RF == 0)
+    rf_par = compute_rf(par.newick, direct_numeric, collapse_zero_length=False)
+    rf_ser = compute_rf(ser.newick, direct_numeric, collapse_zero_length=False)
+    assert rf_par.rf_raw == 0 and rf_par.nrf == 0.0
+    assert rf_ser.rf_raw == 0 and rf_ser.nrf == 0.0
+
+    # Also explicitly verify partition_taxa produces numeric ascending ints even across 9->10
+    part = partition_taxa(dm, k=2, strategy="random", seed=42)
+    for sub in part.subsets:
+        assert sub == sorted(sub)
+        assert [str(i) for i in sub] != sorted(str(i) for i in sub) or len(sub) <= 1 or max(sub) < 10 or min(sub) >= 10
 
 
 def test_runtime_proof_fresh_process_no_skbio_or_dendropy():
@@ -327,7 +368,7 @@ d = run_distributed(taxa=taxa, codes=codes, k_nominal=2, algorithm="NJ", strateg
 s = run_serial_subsets(taxa=taxa, codes=codes, k_nominal=2, algorithm="NJ", strategy="agglomerative", seed=42)
 assert b.status == d.status == s.status == "SUCCESS"
 assert d.newick == s.newick
-rf = compute_rf(d.newick, b.newick)
+rf = compute_rf(d.newick, b.newick, collapse_zero_length=False)
 assert rf.n_shared_taxa == 40
 assert "skbio" not in sys.modules
 assert "dendropy" not in sys.modules
