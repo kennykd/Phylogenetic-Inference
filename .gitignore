@@ -217,3 +217,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# OS / Editor local files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Intermediate pre-processing outputs (regenerable from sequences_raw_2000.fasta via data pre-processing.ipynb)
+2000_qc.fasta
+aligned_sequences_famsa_2000.fasta
+

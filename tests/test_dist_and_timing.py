@@ -358,7 +358,7 @@ from benchmark.baseline import run_baseline
 from dist.coordinator import run_distributed, run_serial_subsets
 from evaluation.rf import compute_rf
 
-prep = prepare_alignment("data/real/trimal_cleaned_output.fasta")
+prep = prepare_alignment("data/real/h3n2_qc_aligned.fasta")
 # Small 40-taxon slice for fast runtime proof
 taxa = prep.taxa[:40]
 codes = prep.codes[:40]

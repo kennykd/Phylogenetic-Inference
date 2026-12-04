@@ -23,7 +23,7 @@ from reconstruction import (
 REAL_ALIGNMENTS = [
     ("qc", REPO_ROOT / "data" / "real" / "h3n2_qc_aligned.fasta"),
     ("raw", REPO_ROOT / "data" / "real" / "h3n2_raw_aligned.fasta"),
-    ("trimal", REPO_ROOT / "data" / "real" / "trimal_cleaned_output.fasta"),
+    ("trimal_archived", REPO_ROOT / "archive" / "trimal_cleaned_output.fasta"),
 ]
 
 

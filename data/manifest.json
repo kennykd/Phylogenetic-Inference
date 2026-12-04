@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "real_datasets": [
+    {
+      "id": "h3n2_qc_aligned",
+      "role": "primary",
+      "provisional": true,
+      "fasta_path": "data/real/h3n2_qc_aligned.fasta",
+      "unaligned_fasta_path": "data/real/h3n2_qc.fasta",
+      "sha256": "aacf060250d7c72bee8127b9dfb978e6616635896aae896c72f3be4c5e608924",
+      "n_taxa": 431,
+      "seq_length": 1750,
+      "mean_pdist": 0.02931466,
+      "median_pdist": 0.02821869,
+      "max_pdist": 0.08054086,
+      "frac_pdist_gt_03": 0.0,
+      "mean_jc69": 0.03008818,
+      "median_jc69": 0.02876326,
+      "max_jc69": 0.0852023,
+      "reference_trees": [
+        {
+          "id": "nextstrain_h3n2_ha_12y",
+          "kind": "nextstrain",
+          "path": "data/real/nextstrain_h3n2_ha_12y.nwk",
+          "alt_json_path": "data/real/nextstrain_h3n2_ha_12y.json",
+          "tip_map_path": "data/real/accession_to_strain.tsv",
+          "collapse_zero_length": true,
+          "status": "BLOCKED_MISSING_REFERENCE"
+        }
+      ]
+    },
+    {
+      "id": "h3n2_raw_aligned",
+      "role": "secondary",
+      "provisional": false,
+      "fasta_path": "data/real/h3n2_raw_aligned.fasta",
+      "unaligned_fasta_path": "data/real/h3n2_raw.fasta",
+      "sha256": "8400e9c575bfd4c46091e12ec3f0057389bb9379c0b9828dc3b47d6d82afd8a3",
+      "n_taxa": 500,
+      "seq_length": 1762,
+      "mean_pdist": 0.02904916,
+      "median_pdist": 0.02764706,
+      "max_pdist": 0.08054086,
+      "frac_pdist_gt_03": 0.0,
+      "mean_jc69": 0.02980981,
+      "median_jc69": 0.02816951,
+      "max_jc69": 0.0852023,
+      "reference_trees": []
+    }
+  ],
+  "synthetic_datasets": [
+    {
+      "id": "synth_ladder_n431_r00",
+      "role": "pilot",
+      "tree_model": "ladder",
+      "n_taxa": 431,
+      "replicate": 0,
+      "seed": 1042,
+      "seq_length": 1750,
+      "target_mean_jc69": 0.03008818,
+      "achieved_mean_jc69": 0.02797874,
+      "colless_raw": 48396.0,
+      "colless_normalized": 0.524703,
+      "frac_zero_sub_internal_edges": 0.630841,
+      "fasta_path": "data/synthetic/synth_ladder_n431_r00/aligned.fasta",
+      "true_tree_path": "data/synthetic/synth_ladder_n431_r00/true_tree.nwk",
+      "provenance_path": "data/synthetic/synth_ladder_n431_r00/provenance.json",
+      "collapse_zero_length": false
+    }
+  ]
+}

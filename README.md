@@ -25,7 +25,16 @@ All reconstruction and merge algorithms are Python + NumPy, in-process, with no 
 
 - **Clock**: `time.perf_counter()` read in the coordinator/baseline process only. Worker-side `compute_sec` and `serialize_sec` are logged strictly as diagnostics (`load_imbalance`, `parallel_efficiency`, `comm_overhead`) and never added to coordinator totals.
 - **Outside timers**: FASTA parsing, uint8 encoding, reference tree loading, worker spawn + `READY` (`T_spawn`, reported separately alongside `T_end_to_end = T_spawn + T_pipeline`), `STOP` and worker shutdown, tip/binary/constraint validation, RF scoring, logging, and file writes.
-- **GC handling**: Immediately before `t0`, all three execution paths (`baseline`, `parallel`, `serial-subsets`) call `gc.collect()` followed by `gc.disable()`, and re-enable GC in a `finally:` block right after `t1`. On 431-taxon benchmarks (`drift_gc_check.json`), disabling cyclic GC inside the timed region reduced runtime CV for both BME (`5.56% -> 4.65%`) and NJMerge (`6.93% -> 6.41%`); residual ~4.6–6.4% laptop DVFS variance is handled by round-robin trial interleaving.
+- **GC handling**: Immediately before `t0` (and in ZeroMQ workers around subtree compute), all execution paths (`baseline`, `parallel` coordinator + workers, `serial-subsets`) call `gc.collect()` followed by `gc.disable()`, and re-enable GC in a `finally:` block immediately afterward. On 431-taxon benchmarks (`drift_gc_check.json`), no significant effect detected (n=15 per variant, table attached); round-robin trial interleaving is enabled and `cpu_governor` / `cpu_temperature` (when readable from sysfs) are logged to `run_metadata.json`.
+
+| Variant (n=15) | Median (s) | IQR (s) | CV (%) | Spearman rho (p) | Last-5 / First-5 |
+|---|---:|---:|---:|---:|---:|
+| `bme_a_1proc_gc_on` | 2.3835 | 0.1935 | 5.56% | -0.2357 (0.3977) | 0.9353 |
+| `bme_b_1proc_gc_off` | 2.3411 | 0.0710 | 4.65% | +0.2000 (0.4748) | 1.0012 |
+| `bme_c_fresh_proc` | 2.3782 | 0.1551 | 4.35% | -0.0429 (0.8795) | 0.9923 |
+| `njmerge_k8_a_1proc_gc_on` | 0.2154 | 0.0238 | 6.93% | -0.1821 (0.5159) | 1.0119 |
+| `njmerge_k8_b_1proc_gc_off` | 0.2116 | 0.0145 | 6.41% | +0.2571 (0.3549) | 1.0218 |
+| `njmerge_k8_c_fresh_proc` | 0.2079 | 0.0264 | 7.53% | +0.4714 (0.0761) | 1.0446 |
 - **Stage columns**:
   - **Baseline**: `t_dm`, `t_tree` (single-machine NJ/BME tree build), `t_final_newick`; `t_send` and `t_wait` are left empty (`None`).
   - **Distributed / Serial-subsets**: `t_dm`, `t_partition`, `t_send`, `t_wait`, `t_parse`, `t_merge`, `t_final_newick`; `t_tree` is left empty (`None`).

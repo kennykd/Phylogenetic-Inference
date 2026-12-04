@@ -15,6 +15,7 @@ Design guarantees:
 import thread_env  # noqa: F401  # MUST precede numpy/scipy imports
 
 import argparse
+import gc
 import os
 import sys
 import time
@@ -100,29 +101,38 @@ def run_worker(worker_id: str, port: int, blas_threads: int) -> None:
                 index_labels = [str(gid) for gid in global_ids]
                 algo = str(msg["algorithm"]).upper()
 
-                t_c0 = time.perf_counter()
-                nni_passes = None
-                nni_converged = None
-                if algo == "NJ":
-                    tree = build_nj(index_labels, dm)
-                elif algo == "BME":
-                    max_passes = msg.get("bme_max_nni_passes")
-                    tree, bme_stats = build_bme(
-                        index_labels,
-                        dm,
-                        nni=True,
-                        max_nni_passes=max_passes,
-                        return_stats=True,
-                    )
-                    nni_passes = int(bme_stats["nni_passes"])
-                    nni_converged = bool(bme_stats["nni_converged"])
-                else:
-                    raise ValueError(f"Unsupported algorithm '{algo}'. Expected 'NJ' or 'BME'.")
-                t_c1 = time.perf_counter()
+                # Fix 5: workers run gc.collect() then gc.disable() around compute,
+                # and gc.enable() after, identical to coordinator and baseline paths.
+                gc.collect()
+                gc_was_enabled = gc.isenabled()
+                gc.disable()
+                try:
+                    t_c0 = time.perf_counter()
+                    nni_passes = None
+                    nni_converged = None
+                    if algo == "NJ":
+                        tree = build_nj(index_labels, dm)
+                    elif algo == "BME":
+                        max_passes = msg.get("bme_max_nni_passes")
+                        tree, bme_stats = build_bme(
+                            index_labels,
+                            dm,
+                            nni=True,
+                            max_nni_passes=max_passes,
+                            return_stats=True,
+                        )
+                        nni_passes = int(bme_stats["nni_passes"])
+                        nni_converged = bool(bme_stats["nni_converged"])
+                    else:
+                        raise ValueError(f"Unsupported algorithm '{algo}'. Expected 'NJ' or 'BME'.")
+                    t_c1 = time.perf_counter()
 
-                t_s0 = time.perf_counter()
-                newick_str = to_newick(tree)
-                t_s1 = time.perf_counter()
+                    t_s0 = time.perf_counter()
+                    newick_str = to_newick(tree)
+                    t_s1 = time.perf_counter()
+                finally:
+                    if gc_was_enabled:
+                        gc.enable()
 
                 res_msg = make_result(
                     task_id=task_id,
