@@ -1,0 +1,61 @@
+{
+  "run_id": "synpilot_20261211_110844",
+  "profile": "synpilot",
+  "profile_definition": {
+    "plans": [
+      {
+        "family": "synthetic",
+        "n_taxa": 431,
+        "max_replicates": 2,
+        "baseline": 2,
+        "seeds": 1,
+        "repeats": 1,
+        "ks": [
+          2
+        ],
+        "serial": false
+      },
+      {
+        "family": "synthetic",
+        "n_taxa": 1645,
+        "max_replicates": 1,
+        "baseline": 1,
+        "seeds": 0,
+        "repeats": 0,
+        "ks": [
+          2
+        ],
+        "serial": false
+      }
+    ]
+  },
+  "base_seed": 42,
+  "command_line": [
+    "run_all.py",
+    "--profile",
+    "synpilot",
+    "--expect-ladder",
+    "431=0.40,1645=0.20",
+    "--allow-battery"
+  ],
+  "machine": {
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "processor": "x86_64",
+    "python": "3.12.3",
+    "logical_cpus": 8,
+    "plugged_in": false,
+    "physical_cores": 4,
+    "git_commit": "23672ee5729b549fbdf1e970147e8e788d4055c8",
+    "numpy_version": "2.5.5",
+    "scipy_version": "1.18.1",
+    "zmq_version": "27.3.0",
+    "msgpack_version": "1.2.4"
+  },
+  "datasets": [
+    "synth_ladder_n431_r00",
+    "synth_ladder_n431_r01",
+    "synth_ladder_n1645_r00"
+  ],
+  "total_jobs": 18,
+  "started": "2026-12-11T11:08:44.822596"
+}
