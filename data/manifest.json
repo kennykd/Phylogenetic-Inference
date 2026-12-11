@@ -2,9 +2,33 @@
   "schema_version": 1,
   "real_datasets": [
     {
-      "id": "h3n2_qc_aligned",
+      "id": "h3n2_union_unique",
       "role": "primary",
-      "provisional": true,
+      "provisional": false,
+      "fasta_path": "data/real/h3n2_union_unique.fasta",
+      "sha256": "9f29230763e8ba3ee2dbf39c9ff565aee4f5abe75d523b5fe5aa43f2ce6f4927",
+      "n_taxa": 1645,
+      "seq_length": 1683,
+      "mean_pdist": 0.03021647,
+      "median_pdist": 0.02911468,
+      "max_pdist": 0.0724896,
+      "frac_pdist_gt_03": 0.0,
+      "mean_jc69": 0.03102859,
+      "median_jc69": 0.02969485,
+      "max_jc69": 0.07623623,
+      "reference_trees": [
+        {
+          "id": "nextclade_flu_h3n2_ha_CY163680",
+          "kind": "nextstrain",
+          "path": "data/real/nextstrain_nextclade_nextstrain_flu_h3n2_ha_CY163680_tree.nwk",
+          "collapse_zero_length": true
+        }
+      ]
+    },
+    {
+      "id": "h3n2_qc_aligned",
+      "role": "secondary",
+      "provisional": false,
       "fasta_path": "data/real/h3n2_qc_aligned.fasta",
       "unaligned_fasta_path": "data/real/h3n2_qc.fasta",
       "sha256": "aacf060250d7c72bee8127b9dfb978e6616635896aae896c72f3be4c5e608924",
@@ -50,22 +74,592 @@
   ],
   "synthetic_datasets": [
     {
+      "id": "synth_ladder_n1645_r00",
+      "role": "synthetic",
+      "kind": "true_tree",
+      "tree_model": "ladder",
+      "n_taxa": 1645,
+      "replicate": 0,
+      "seed": 3042,
+      "ladder_prob": 0.2,
+      "gamma_shape": 2.0,
+      "seq_length": 1683,
+      "target_mean_jc69": 0.03102859,
+      "achieved_mean_jc69": 0.03161789,
+      "achieved_to_target_jc69_ratio": 1.018992,
+      "colless_raw": 74242.0,
+      "colless_normalized": 0.054972,
+      "frac_zero_sub_internal_edges": 0.557856,
+      "fasta_path": "data/synthetic/synth_ladder_n1645_r00/aligned.fasta",
+      "sha256": "4d4e17bc796b265472eda1b7dbfab9596f8ab8f59ab530d4355639667474746b",
+      "true_tree_path": "data/synthetic/synth_ladder_n1645_r00/true.nwk",
+      "true_tree_sha256": "61ccee373657add2ccd614ead914788ba6087e0cc4e6e2f0272a79295771e582",
+      "true_resolvable_tree_path": "data/synthetic/synth_ladder_n1645_r00/true_resolvable.nwk",
+      "true_resolvable_tree_sha256": "f91e684a298a036d77314ba99b852fa2411509d6006ad8a095904f531353674e",
+      "provenance_path": "data/synthetic/synth_ladder_n1645_r00/provenance.json",
+      "collapse_zero_length": false,
+      "reference_trees": [
+        {
+          "id": "synth_ladder_n1645_r00_true",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n1645_r00/true.nwk",
+          "sha256": "61ccee373657add2ccd614ead914788ba6087e0cc4e6e2f0272a79295771e582",
+          "collapse_zero_length": false
+        },
+        {
+          "id": "synth_ladder_n1645_r00_true_resolvable",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n1645_r00/true_resolvable.nwk",
+          "sha256": "f91e684a298a036d77314ba99b852fa2411509d6006ad8a095904f531353674e",
+          "collapse_zero_length": false
+        }
+      ]
+    },
+    {
+      "id": "synth_ladder_n1645_r01",
+      "role": "synthetic",
+      "kind": "true_tree",
+      "tree_model": "ladder",
+      "n_taxa": 1645,
+      "replicate": 1,
+      "seed": 3043,
+      "ladder_prob": 0.2,
+      "gamma_shape": 2.0,
+      "seq_length": 1683,
+      "target_mean_jc69": 0.03102859,
+      "achieved_mean_jc69": 0.02705362,
+      "achieved_to_target_jc69_ratio": 0.871893,
+      "colless_raw": 94147.0,
+      "colless_normalized": 0.06971,
+      "frac_zero_sub_internal_edges": 0.628502,
+      "fasta_path": "data/synthetic/synth_ladder_n1645_r01/aligned.fasta",
+      "sha256": "e1d1d6d1e94836336fd6e4879f339f734a4d86282ffd9033d26dc6b7697584ee",
+      "true_tree_path": "data/synthetic/synth_ladder_n1645_r01/true.nwk",
+      "true_tree_sha256": "06e65cd8f520013ee466f268244e136040d2125397f2a227ea0b96b2b6c5561d",
+      "true_resolvable_tree_path": "data/synthetic/synth_ladder_n1645_r01/true_resolvable.nwk",
+      "true_resolvable_tree_sha256": "cba862d7a224267e1c0a0f06c9bb2af6a2484812a06ef5f40a9ad294c2fe47a8",
+      "provenance_path": "data/synthetic/synth_ladder_n1645_r01/provenance.json",
+      "collapse_zero_length": false,
+      "reference_trees": [
+        {
+          "id": "synth_ladder_n1645_r01_true",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n1645_r01/true.nwk",
+          "sha256": "06e65cd8f520013ee466f268244e136040d2125397f2a227ea0b96b2b6c5561d",
+          "collapse_zero_length": false
+        },
+        {
+          "id": "synth_ladder_n1645_r01_true_resolvable",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n1645_r01/true_resolvable.nwk",
+          "sha256": "cba862d7a224267e1c0a0f06c9bb2af6a2484812a06ef5f40a9ad294c2fe47a8",
+          "collapse_zero_length": false
+        }
+      ]
+    },
+    {
+      "id": "synth_ladder_n1645_r02",
+      "role": "synthetic",
+      "kind": "true_tree",
+      "tree_model": "ladder",
+      "n_taxa": 1645,
+      "replicate": 2,
+      "seed": 3044,
+      "ladder_prob": 0.2,
+      "gamma_shape": 2.0,
+      "seq_length": 1683,
+      "target_mean_jc69": 0.03102859,
+      "achieved_mean_jc69": 0.03129216,
+      "achieved_to_target_jc69_ratio": 1.008494,
+      "colless_raw": 88995.0,
+      "colless_normalized": 0.065896,
+      "frac_zero_sub_internal_edges": 0.582826,
+      "fasta_path": "data/synthetic/synth_ladder_n1645_r02/aligned.fasta",
+      "sha256": "4f385c28fb9ab4ae6aedc24eea8fd3eb64d9294ce232d2091f33835e39baa022",
+      "true_tree_path": "data/synthetic/synth_ladder_n1645_r02/true.nwk",
+      "true_tree_sha256": "001ba9dea26a7a1e0fca1b470578a42132a5b79ed822ba3f94a9785670d9c6c6",
+      "true_resolvable_tree_path": "data/synthetic/synth_ladder_n1645_r02/true_resolvable.nwk",
+      "true_resolvable_tree_sha256": "7d5be9965751893343b981641eadc4fa3aa1de258da4f15651de16bb51e2a161",
+      "provenance_path": "data/synthetic/synth_ladder_n1645_r02/provenance.json",
+      "collapse_zero_length": false,
+      "reference_trees": [
+        {
+          "id": "synth_ladder_n1645_r02_true",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n1645_r02/true.nwk",
+          "sha256": "001ba9dea26a7a1e0fca1b470578a42132a5b79ed822ba3f94a9785670d9c6c6",
+          "collapse_zero_length": false
+        },
+        {
+          "id": "synth_ladder_n1645_r02_true_resolvable",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n1645_r02/true_resolvable.nwk",
+          "sha256": "7d5be9965751893343b981641eadc4fa3aa1de258da4f15651de16bb51e2a161",
+          "collapse_zero_length": false
+        }
+      ]
+    },
+    {
+      "id": "synth_ladder_n40_r00",
+      "role": "smoke",
+      "kind": "true_tree",
+      "tree_model": "ladder",
+      "n_taxa": 40,
+      "replicate": 0,
+      "seed": 42,
+      "ladder_prob": 0.4,
+      "gamma_shape": 2.0,
+      "seq_length": 1683,
+      "target_mean_jc69": 0.03102859,
+      "achieved_mean_jc69": 0.03217163,
+      "achieved_to_target_jc69_ratio": 1.036838,
+      "colless_raw": 198.0,
+      "colless_normalized": 0.267206,
+      "frac_zero_sub_internal_edges": 0.108108,
+      "fasta_path": "data/synthetic/synth_ladder_n40_r00/aligned.fasta",
+      "sha256": "493ebee97a606996b9857234ae24660eaafe230bb090f7a71268a9e9181ea81b",
+      "true_tree_path": "data/synthetic/synth_ladder_n40_r00/true.nwk",
+      "true_tree_sha256": "08487f1bbd2fd3813d7f5235ddfaf80249a080ad295890d0f7ea5e4a35348a7f",
+      "true_resolvable_tree_path": "data/synthetic/synth_ladder_n40_r00/true_resolvable.nwk",
+      "true_resolvable_tree_sha256": "25d49df3106b5396f4617b2bf30fa6b8d09e61126de1b01afdbc20240a39a9c4",
+      "provenance_path": "data/synthetic/synth_ladder_n40_r00/provenance.json",
+      "collapse_zero_length": false,
+      "reference_trees": [
+        {
+          "id": "synth_ladder_n40_r00_true",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n40_r00/true.nwk",
+          "sha256": "08487f1bbd2fd3813d7f5235ddfaf80249a080ad295890d0f7ea5e4a35348a7f",
+          "collapse_zero_length": false
+        },
+        {
+          "id": "synth_ladder_n40_r00_true_resolvable",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n40_r00/true_resolvable.nwk",
+          "sha256": "25d49df3106b5396f4617b2bf30fa6b8d09e61126de1b01afdbc20240a39a9c4",
+          "collapse_zero_length": false
+        }
+      ]
+    },
+    {
       "id": "synth_ladder_n431_r00",
-      "role": "pilot",
+      "role": "synthetic",
+      "kind": "true_tree",
       "tree_model": "ladder",
       "n_taxa": 431,
       "replicate": 0,
       "seed": 1042,
-      "seq_length": 1750,
-      "target_mean_jc69": 0.03008818,
-      "achieved_mean_jc69": 0.02797874,
-      "colless_raw": 48396.0,
-      "colless_normalized": 0.524703,
-      "frac_zero_sub_internal_edges": 0.630841,
+      "ladder_prob": 0.4,
+      "gamma_shape": 2.0,
+      "seq_length": 1683,
+      "target_mean_jc69": 0.03102859,
+      "achieved_mean_jc69": 0.02967793,
+      "achieved_to_target_jc69_ratio": 0.956471,
+      "colless_raw": 22497.0,
+      "colless_normalized": 0.24391,
+      "frac_zero_sub_internal_edges": 0.530374,
       "fasta_path": "data/synthetic/synth_ladder_n431_r00/aligned.fasta",
-      "true_tree_path": "data/synthetic/synth_ladder_n431_r00/true_tree.nwk",
+      "sha256": "25e5ca8135bfd98f5c8ee521f68c0d81e9649075e16beb9e2ffd59967b56b51c",
+      "true_tree_path": "data/synthetic/synth_ladder_n431_r00/true.nwk",
+      "true_tree_sha256": "e599ae1f9b485b064661c21a4040c0dfecb34445e76c7951e56eafae918772c2",
+      "true_resolvable_tree_path": "data/synthetic/synth_ladder_n431_r00/true_resolvable.nwk",
+      "true_resolvable_tree_sha256": "7b58cb9ce1afd5cce6d8e02e36da22b9da6b7671cd4ae73014bab379c8ea4944",
       "provenance_path": "data/synthetic/synth_ladder_n431_r00/provenance.json",
-      "collapse_zero_length": false
+      "collapse_zero_length": false,
+      "reference_trees": [
+        {
+          "id": "synth_ladder_n431_r00_true",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n431_r00/true.nwk",
+          "sha256": "e599ae1f9b485b064661c21a4040c0dfecb34445e76c7951e56eafae918772c2",
+          "collapse_zero_length": false
+        },
+        {
+          "id": "synth_ladder_n431_r00_true_resolvable",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n431_r00/true_resolvable.nwk",
+          "sha256": "7b58cb9ce1afd5cce6d8e02e36da22b9da6b7671cd4ae73014bab379c8ea4944",
+          "collapse_zero_length": false
+        }
+      ]
+    },
+    {
+      "id": "synth_ladder_n431_r01",
+      "role": "synthetic",
+      "kind": "true_tree",
+      "tree_model": "ladder",
+      "n_taxa": 431,
+      "replicate": 1,
+      "seed": 1043,
+      "ladder_prob": 0.4,
+      "gamma_shape": 2.0,
+      "seq_length": 1683,
+      "target_mean_jc69": 0.03102859,
+      "achieved_mean_jc69": 0.02978332,
+      "achieved_to_target_jc69_ratio": 0.959867,
+      "colless_raw": 23881.0,
+      "colless_normalized": 0.258915,
+      "frac_zero_sub_internal_edges": 0.495327,
+      "fasta_path": "data/synthetic/synth_ladder_n431_r01/aligned.fasta",
+      "sha256": "8d89285d7124b9abfc67a83a91f6c26cffa5a32254b7544367ce7f48d4f53022",
+      "true_tree_path": "data/synthetic/synth_ladder_n431_r01/true.nwk",
+      "true_tree_sha256": "3121942487de16c4817c645ace4c8c91cd7c93f4a4b1284b51c1f2003b9b7480",
+      "true_resolvable_tree_path": "data/synthetic/synth_ladder_n431_r01/true_resolvable.nwk",
+      "true_resolvable_tree_sha256": "ed71e72405ff45e8b20c8ed9c91739a6c59fa483fea03c2bbdfc831b5a1383c2",
+      "provenance_path": "data/synthetic/synth_ladder_n431_r01/provenance.json",
+      "collapse_zero_length": false,
+      "reference_trees": [
+        {
+          "id": "synth_ladder_n431_r01_true",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n431_r01/true.nwk",
+          "sha256": "3121942487de16c4817c645ace4c8c91cd7c93f4a4b1284b51c1f2003b9b7480",
+          "collapse_zero_length": false
+        },
+        {
+          "id": "synth_ladder_n431_r01_true_resolvable",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n431_r01/true_resolvable.nwk",
+          "sha256": "ed71e72405ff45e8b20c8ed9c91739a6c59fa483fea03c2bbdfc831b5a1383c2",
+          "collapse_zero_length": false
+        }
+      ]
+    },
+    {
+      "id": "synth_ladder_n431_r02",
+      "role": "synthetic",
+      "kind": "true_tree",
+      "tree_model": "ladder",
+      "n_taxa": 431,
+      "replicate": 2,
+      "seed": 1044,
+      "ladder_prob": 0.4,
+      "gamma_shape": 2.0,
+      "seq_length": 1683,
+      "target_mean_jc69": 0.03102859,
+      "achieved_mean_jc69": 0.02729732,
+      "achieved_to_target_jc69_ratio": 0.879747,
+      "colless_raw": 18612.0,
+      "colless_normalized": 0.201789,
+      "frac_zero_sub_internal_edges": 0.471963,
+      "fasta_path": "data/synthetic/synth_ladder_n431_r02/aligned.fasta",
+      "sha256": "49067adf98c308feafc3b204d0e8b2c766e2b122e1309899ee72ad0b14e45645",
+      "true_tree_path": "data/synthetic/synth_ladder_n431_r02/true.nwk",
+      "true_tree_sha256": "41b7b8d84a73ad109cf23b45d527f74c177126a57b37741d1d6510b03aa4fdab",
+      "true_resolvable_tree_path": "data/synthetic/synth_ladder_n431_r02/true_resolvable.nwk",
+      "true_resolvable_tree_sha256": "1a763d302b29d42851094a629ccc4a9efb1f362591ac8bb126b50d4f158ca4bb",
+      "provenance_path": "data/synthetic/synth_ladder_n431_r02/provenance.json",
+      "collapse_zero_length": false,
+      "reference_trees": [
+        {
+          "id": "synth_ladder_n431_r02_true",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n431_r02/true.nwk",
+          "sha256": "41b7b8d84a73ad109cf23b45d527f74c177126a57b37741d1d6510b03aa4fdab",
+          "collapse_zero_length": false
+        },
+        {
+          "id": "synth_ladder_n431_r02_true_resolvable",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n431_r02/true_resolvable.nwk",
+          "sha256": "1a763d302b29d42851094a629ccc4a9efb1f362591ac8bb126b50d4f158ca4bb",
+          "collapse_zero_length": false
+        }
+      ]
+    },
+    {
+      "id": "synth_ladder_n431_r03",
+      "role": "synthetic",
+      "kind": "true_tree",
+      "tree_model": "ladder",
+      "n_taxa": 431,
+      "replicate": 3,
+      "seed": 1045,
+      "ladder_prob": 0.4,
+      "gamma_shape": 2.0,
+      "seq_length": 1683,
+      "target_mean_jc69": 0.03102859,
+      "achieved_mean_jc69": 0.03540644,
+      "achieved_to_target_jc69_ratio": 1.141091,
+      "colless_raw": 26272.0,
+      "colless_normalized": 0.284838,
+      "frac_zero_sub_internal_edges": 0.476636,
+      "fasta_path": "data/synthetic/synth_ladder_n431_r03/aligned.fasta",
+      "sha256": "a84f566bbf6f80edc7b8a0501db8ea890607740defaac6d1bb17f85e58c25b42",
+      "true_tree_path": "data/synthetic/synth_ladder_n431_r03/true.nwk",
+      "true_tree_sha256": "2c44af539325e7fefa6c8536dcf43e92348e051ee996570229bea606b530e9c8",
+      "true_resolvable_tree_path": "data/synthetic/synth_ladder_n431_r03/true_resolvable.nwk",
+      "true_resolvable_tree_sha256": "9cd677f742e7ec94ccf981951ae90ac436b5085b40166f892bcd606a969e7966",
+      "provenance_path": "data/synthetic/synth_ladder_n431_r03/provenance.json",
+      "collapse_zero_length": false,
+      "reference_trees": [
+        {
+          "id": "synth_ladder_n431_r03_true",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n431_r03/true.nwk",
+          "sha256": "2c44af539325e7fefa6c8536dcf43e92348e051ee996570229bea606b530e9c8",
+          "collapse_zero_length": false
+        },
+        {
+          "id": "synth_ladder_n431_r03_true_resolvable",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n431_r03/true_resolvable.nwk",
+          "sha256": "9cd677f742e7ec94ccf981951ae90ac436b5085b40166f892bcd606a969e7966",
+          "collapse_zero_length": false
+        }
+      ]
+    },
+    {
+      "id": "synth_ladder_n431_r04",
+      "role": "synthetic",
+      "kind": "true_tree",
+      "tree_model": "ladder",
+      "n_taxa": 431,
+      "replicate": 4,
+      "seed": 1046,
+      "ladder_prob": 0.4,
+      "gamma_shape": 2.0,
+      "seq_length": 1683,
+      "target_mean_jc69": 0.03102859,
+      "achieved_mean_jc69": 0.02775282,
+      "achieved_to_target_jc69_ratio": 0.894427,
+      "colless_raw": 25921.0,
+      "colless_normalized": 0.281032,
+      "frac_zero_sub_internal_edges": 0.558411,
+      "fasta_path": "data/synthetic/synth_ladder_n431_r04/aligned.fasta",
+      "sha256": "4e7d3630eefc8d7d84ea05841f474516ef5b16c8be195eeeb1435746b40d3959",
+      "true_tree_path": "data/synthetic/synth_ladder_n431_r04/true.nwk",
+      "true_tree_sha256": "cffcfea2616c369d840ba2b6d5c376b8dc68836a981636ad5c6dcf4fadfb2185",
+      "true_resolvable_tree_path": "data/synthetic/synth_ladder_n431_r04/true_resolvable.nwk",
+      "true_resolvable_tree_sha256": "da6a5dace76e4aa0b93b3c15b4df03ca22733c18a9ac0d44d01b52a62f8e5381",
+      "provenance_path": "data/synthetic/synth_ladder_n431_r04/provenance.json",
+      "collapse_zero_length": false,
+      "reference_trees": [
+        {
+          "id": "synth_ladder_n431_r04_true",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n431_r04/true.nwk",
+          "sha256": "cffcfea2616c369d840ba2b6d5c376b8dc68836a981636ad5c6dcf4fadfb2185",
+          "collapse_zero_length": false
+        },
+        {
+          "id": "synth_ladder_n431_r04_true_resolvable",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n431_r04/true_resolvable.nwk",
+          "sha256": "da6a5dace76e4aa0b93b3c15b4df03ca22733c18a9ac0d44d01b52a62f8e5381",
+          "collapse_zero_length": false
+        }
+      ]
+    },
+    {
+      "id": "synth_ladder_n431_r05",
+      "role": "synthetic",
+      "kind": "true_tree",
+      "tree_model": "ladder",
+      "n_taxa": 431,
+      "replicate": 5,
+      "seed": 1047,
+      "ladder_prob": 0.4,
+      "gamma_shape": 2.0,
+      "seq_length": 1683,
+      "target_mean_jc69": 0.03102859,
+      "achieved_mean_jc69": 0.02827771,
+      "achieved_to_target_jc69_ratio": 0.911344,
+      "colless_raw": 23545.0,
+      "colless_normalized": 0.255272,
+      "frac_zero_sub_internal_edges": 0.432243,
+      "fasta_path": "data/synthetic/synth_ladder_n431_r05/aligned.fasta",
+      "sha256": "ef6df6cb597726142edb4ef768e38e72a58d0be0dfa2b5469a18c8321de332f6",
+      "true_tree_path": "data/synthetic/synth_ladder_n431_r05/true.nwk",
+      "true_tree_sha256": "bcf3e646212fe819acc4e58082728ef875436727d64272e006ac7cb73f2a0cf6",
+      "true_resolvable_tree_path": "data/synthetic/synth_ladder_n431_r05/true_resolvable.nwk",
+      "true_resolvable_tree_sha256": "14a2c666e01dcd48b0b0cdc4dcc1d17d34cca14938b9e64304aefe61b18ba80b",
+      "provenance_path": "data/synthetic/synth_ladder_n431_r05/provenance.json",
+      "collapse_zero_length": false,
+      "reference_trees": [
+        {
+          "id": "synth_ladder_n431_r05_true",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n431_r05/true.nwk",
+          "sha256": "bcf3e646212fe819acc4e58082728ef875436727d64272e006ac7cb73f2a0cf6",
+          "collapse_zero_length": false
+        },
+        {
+          "id": "synth_ladder_n431_r05_true_resolvable",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n431_r05/true_resolvable.nwk",
+          "sha256": "14a2c666e01dcd48b0b0cdc4dcc1d17d34cca14938b9e64304aefe61b18ba80b",
+          "collapse_zero_length": false
+        }
+      ]
+    },
+    {
+      "id": "synth_ladder_n431_r06",
+      "role": "synthetic",
+      "kind": "true_tree",
+      "tree_model": "ladder",
+      "n_taxa": 431,
+      "replicate": 6,
+      "seed": 1048,
+      "ladder_prob": 0.4,
+      "gamma_shape": 2.0,
+      "seq_length": 1683,
+      "target_mean_jc69": 0.03102859,
+      "achieved_mean_jc69": 0.03109646,
+      "achieved_to_target_jc69_ratio": 1.002187,
+      "colless_raw": 21498.0,
+      "colless_normalized": 0.233079,
+      "frac_zero_sub_internal_edges": 0.462617,
+      "fasta_path": "data/synthetic/synth_ladder_n431_r06/aligned.fasta",
+      "sha256": "d00330a1498a7f5451fd32990b0361c975a68795a7bde209bd3bdbcc44240d47",
+      "true_tree_path": "data/synthetic/synth_ladder_n431_r06/true.nwk",
+      "true_tree_sha256": "5f374d870205890f75fc183f4d18a850f924f49841e5613c223ba672aad514f4",
+      "true_resolvable_tree_path": "data/synthetic/synth_ladder_n431_r06/true_resolvable.nwk",
+      "true_resolvable_tree_sha256": "2119bdcab0fce97575b109b6649409f6fa27354bc765e5b4dfcd6fe123959bd2",
+      "provenance_path": "data/synthetic/synth_ladder_n431_r06/provenance.json",
+      "collapse_zero_length": false,
+      "reference_trees": [
+        {
+          "id": "synth_ladder_n431_r06_true",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n431_r06/true.nwk",
+          "sha256": "5f374d870205890f75fc183f4d18a850f924f49841e5613c223ba672aad514f4",
+          "collapse_zero_length": false
+        },
+        {
+          "id": "synth_ladder_n431_r06_true_resolvable",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n431_r06/true_resolvable.nwk",
+          "sha256": "2119bdcab0fce97575b109b6649409f6fa27354bc765e5b4dfcd6fe123959bd2",
+          "collapse_zero_length": false
+        }
+      ]
+    },
+    {
+      "id": "synth_ladder_n431_r07",
+      "role": "synthetic",
+      "kind": "true_tree",
+      "tree_model": "ladder",
+      "n_taxa": 431,
+      "replicate": 7,
+      "seed": 1049,
+      "ladder_prob": 0.4,
+      "gamma_shape": 2.0,
+      "seq_length": 1683,
+      "target_mean_jc69": 0.03102859,
+      "achieved_mean_jc69": 0.03013907,
+      "achieved_to_target_jc69_ratio": 0.971332,
+      "colless_raw": 21486.0,
+      "colless_normalized": 0.232948,
+      "frac_zero_sub_internal_edges": 0.528037,
+      "fasta_path": "data/synthetic/synth_ladder_n431_r07/aligned.fasta",
+      "sha256": "fd1dbf9a9ac478b713c6046057097edd6cadb31df4a434aedf6ade07e9a26170",
+      "true_tree_path": "data/synthetic/synth_ladder_n431_r07/true.nwk",
+      "true_tree_sha256": "4f7b7da573dfe6c9fd680e9e99a32658d68749992c08d45e5952c21b4a9f6274",
+      "true_resolvable_tree_path": "data/synthetic/synth_ladder_n431_r07/true_resolvable.nwk",
+      "true_resolvable_tree_sha256": "305287bfc860122f964e76f128b7affa5f9efacb359fa609405f60b5b6b8adce",
+      "provenance_path": "data/synthetic/synth_ladder_n431_r07/provenance.json",
+      "collapse_zero_length": false,
+      "reference_trees": [
+        {
+          "id": "synth_ladder_n431_r07_true",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n431_r07/true.nwk",
+          "sha256": "4f7b7da573dfe6c9fd680e9e99a32658d68749992c08d45e5952c21b4a9f6274",
+          "collapse_zero_length": false
+        },
+        {
+          "id": "synth_ladder_n431_r07_true_resolvable",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n431_r07/true_resolvable.nwk",
+          "sha256": "305287bfc860122f964e76f128b7affa5f9efacb359fa609405f60b5b6b8adce",
+          "collapse_zero_length": false
+        }
+      ]
+    },
+    {
+      "id": "synth_ladder_n431_r08",
+      "role": "synthetic",
+      "kind": "true_tree",
+      "tree_model": "ladder",
+      "n_taxa": 431,
+      "replicate": 8,
+      "seed": 1050,
+      "ladder_prob": 0.4,
+      "gamma_shape": 2.0,
+      "seq_length": 1683,
+      "target_mean_jc69": 0.03102859,
+      "achieved_mean_jc69": 0.02912231,
+      "achieved_to_target_jc69_ratio": 0.938564,
+      "colless_raw": 24323.0,
+      "colless_normalized": 0.263707,
+      "frac_zero_sub_internal_edges": 0.53271,
+      "fasta_path": "data/synthetic/synth_ladder_n431_r08/aligned.fasta",
+      "sha256": "db3a56b8b7b2f6f1795454f8e0e133d5b548db6ee8b43c37e8754f628369e752",
+      "true_tree_path": "data/synthetic/synth_ladder_n431_r08/true.nwk",
+      "true_tree_sha256": "06c33b0f759fb4377ade6e2cbb5bf19a40c1a3f55aa32157b06a2e950430cb40",
+      "true_resolvable_tree_path": "data/synthetic/synth_ladder_n431_r08/true_resolvable.nwk",
+      "true_resolvable_tree_sha256": "b7cc77533b2bac0ed1f3e6cfc6e188d5140b2f4e9ac6a788a0de3e5147089174",
+      "provenance_path": "data/synthetic/synth_ladder_n431_r08/provenance.json",
+      "collapse_zero_length": false,
+      "reference_trees": [
+        {
+          "id": "synth_ladder_n431_r08_true",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n431_r08/true.nwk",
+          "sha256": "06c33b0f759fb4377ade6e2cbb5bf19a40c1a3f55aa32157b06a2e950430cb40",
+          "collapse_zero_length": false
+        },
+        {
+          "id": "synth_ladder_n431_r08_true_resolvable",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n431_r08/true_resolvable.nwk",
+          "sha256": "b7cc77533b2bac0ed1f3e6cfc6e188d5140b2f4e9ac6a788a0de3e5147089174",
+          "collapse_zero_length": false
+        }
+      ]
+    },
+    {
+      "id": "synth_ladder_n431_r09",
+      "role": "synthetic",
+      "kind": "true_tree",
+      "tree_model": "ladder",
+      "n_taxa": 431,
+      "replicate": 9,
+      "seed": 1051,
+      "ladder_prob": 0.4,
+      "gamma_shape": 2.0,
+      "seq_length": 1683,
+      "target_mean_jc69": 0.03102859,
+      "achieved_mean_jc69": 0.03173847,
+      "achieved_to_target_jc69_ratio": 1.022878,
+      "colless_raw": 21576.0,
+      "colless_normalized": 0.233924,
+      "frac_zero_sub_internal_edges": 0.502336,
+      "fasta_path": "data/synthetic/synth_ladder_n431_r09/aligned.fasta",
+      "sha256": "8b94008566945b599c9fcfb460eb821a4b27337133edbef30c47daee62e92575",
+      "true_tree_path": "data/synthetic/synth_ladder_n431_r09/true.nwk",
+      "true_tree_sha256": "7ae43e12dc2d670541696977b260c03237b45290eb00fa157cb09cd796ae455c",
+      "true_resolvable_tree_path": "data/synthetic/synth_ladder_n431_r09/true_resolvable.nwk",
+      "true_resolvable_tree_sha256": "088a6d1d56803a5af6415351a9f0dfca103746569e03883d386bbc1e01adc163",
+      "provenance_path": "data/synthetic/synth_ladder_n431_r09/provenance.json",
+      "collapse_zero_length": false,
+      "reference_trees": [
+        {
+          "id": "synth_ladder_n431_r09_true",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n431_r09/true.nwk",
+          "sha256": "7ae43e12dc2d670541696977b260c03237b45290eb00fa157cb09cd796ae455c",
+          "collapse_zero_length": false
+        },
+        {
+          "id": "synth_ladder_n431_r09_true_resolvable",
+          "kind": "true_tree",
+          "path": "data/synthetic/synth_ladder_n431_r09/true_resolvable.nwk",
+          "sha256": "088a6d1d56803a5af6415351a9f0dfca103746569e03883d386bbc1e01adc163",
+          "collapse_zero_length": false
+        }
+      ]
     }
   ]
 }

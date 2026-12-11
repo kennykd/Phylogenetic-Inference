@@ -40,11 +40,17 @@ DEFAULT_SYNTH_DIR = REPO_ROOT / "data" / "synthetic"
 
 BASES = np.array(["A", "C", "G", "T"])
 
-# Size index map for deterministic seed = base_seed + 1000 * size_index + replicate
+# Size index map for deterministic seed = base_seed + 1000 * size_index + replicate.
+# With base_seed=42:
+#   - n=40   (size_index=0): seeds 42, 43, ... (smoke)
+#   - n=431  (size_index=1): seeds 1042, 1043, ... (pilot used seed 1042)
+#   - n=1000 (size_index=2): seeds 2042, 2043, ... (historical)
+#   - n=1645 (size_index=3): seeds 3042, 3043, ... (matches primary real dataset h3n2_union_unique)
 SIZE_INDEX_MAP = {
     40: 0,
     431: 1,
     1000: 2,
+    1645: 3,
 }
 
 
@@ -58,8 +64,9 @@ def _sha256_file(path: Path) -> str:
 
 def init_manifest_from_real_data(
     manifest_path: Path = DEFAULT_MANIFEST_PATH,
-    primary_fasta: Path = REPO_ROOT / "data" / "real" / "h3n2_qc_aligned.fasta",
-    secondary_fasta: Path = REPO_ROOT / "data" / "real" / "h3n2_raw_aligned.fasta",
+    primary_fasta: Path = REPO_ROOT / "data" / "real" / "h3n2_union_unique.fasta",
+    qc_secondary_fasta: Path = REPO_ROOT / "data" / "real" / "h3n2_qc_aligned.fasta",
+    raw_secondary_fasta: Path = REPO_ROOT / "data" / "real" / "h3n2_raw_aligned.fasta",
 ) -> Dict[str, Any]:
     """
     Creates or refreshes the real-dataset section of `data/manifest.json` by
@@ -67,7 +74,8 @@ def init_manifest_from_real_data(
     preflight sanity guard. No hardcoded lengths or JC69 targets.
     """
     primary_rep = check_real_alignment_sanity(str(primary_fasta), raise_on_failure=True)
-    secondary_rep = check_real_alignment_sanity(str(secondary_fasta), raise_on_failure=True)
+    qc_rep = check_real_alignment_sanity(str(qc_secondary_fasta), raise_on_failure=True)
+    raw_rep = check_real_alignment_sanity(str(raw_secondary_fasta), raise_on_failure=True)
 
     existing_synth: List[Dict[str, Any]] = []
     if manifest_path.exists():
@@ -81,11 +89,10 @@ def init_manifest_from_real_data(
         "schema_version": 1,
         "real_datasets": [
             {
-                "id": "h3n2_qc_aligned",
+                "id": "h3n2_union_unique",
                 "role": "primary",
-                "provisional": True,
+                "provisional": False,
                 "fasta_path": str(primary_fasta.relative_to(REPO_ROOT)),
-                "unaligned_fasta_path": "data/real/h3n2_qc.fasta",
                 "sha256": _sha256_file(primary_fasta),
                 "n_taxa": primary_rep.n_taxa,
                 "seq_length": primary_rep.seq_length,
@@ -96,6 +103,31 @@ def init_manifest_from_real_data(
                 "mean_jc69": round(primary_rep.mean_jc69, 8),
                 "median_jc69": round(primary_rep.median_jc69, 8),
                 "max_jc69": round(primary_rep.max_jc69, 8),
+                "reference_trees": [
+                    {
+                        "id": "nextclade_flu_h3n2_ha_CY163680",
+                        "kind": "nextstrain",
+                        "path": "data/real/nextstrain_nextclade_nextstrain_flu_h3n2_ha_CY163680_tree.nwk",
+                        "collapse_zero_length": True,
+                    }
+                ],
+            },
+            {
+                "id": "h3n2_qc_aligned",
+                "role": "secondary",
+                "provisional": False,
+                "fasta_path": str(qc_secondary_fasta.relative_to(REPO_ROOT)),
+                "unaligned_fasta_path": "data/real/h3n2_qc.fasta",
+                "sha256": _sha256_file(qc_secondary_fasta),
+                "n_taxa": qc_rep.n_taxa,
+                "seq_length": qc_rep.seq_length,
+                "mean_pdist": round(qc_rep.mean_pdist, 8),
+                "median_pdist": round(qc_rep.median_pdist, 8),
+                "max_pdist": round(qc_rep.max_pdist, 8),
+                "frac_pdist_gt_03": round(qc_rep.frac_pdist_gt_03, 8),
+                "mean_jc69": round(qc_rep.mean_jc69, 8),
+                "median_jc69": round(qc_rep.median_jc69, 8),
+                "max_jc69": round(qc_rep.max_jc69, 8),
                 "reference_trees": [
                     {
                         "id": "nextstrain_h3n2_ha_12y",
@@ -112,18 +144,18 @@ def init_manifest_from_real_data(
                 "id": "h3n2_raw_aligned",
                 "role": "secondary",
                 "provisional": False,
-                "fasta_path": str(secondary_fasta.relative_to(REPO_ROOT)),
+                "fasta_path": str(raw_secondary_fasta.relative_to(REPO_ROOT)),
                 "unaligned_fasta_path": "data/real/h3n2_raw.fasta",
-                "sha256": _sha256_file(secondary_fasta),
-                "n_taxa": secondary_rep.n_taxa,
-                "seq_length": secondary_rep.seq_length,
-                "mean_pdist": round(secondary_rep.mean_pdist, 8),
-                "median_pdist": round(secondary_rep.median_pdist, 8),
-                "max_pdist": round(secondary_rep.max_pdist, 8),
-                "frac_pdist_gt_03": round(secondary_rep.frac_pdist_gt_03, 8),
-                "mean_jc69": round(secondary_rep.mean_jc69, 8),
-                "median_jc69": round(secondary_rep.median_jc69, 8),
-                "max_jc69": round(secondary_rep.max_jc69, 8),
+                "sha256": _sha256_file(raw_secondary_fasta),
+                "n_taxa": raw_rep.n_taxa,
+                "seq_length": raw_rep.seq_length,
+                "mean_pdist": round(raw_rep.mean_pdist, 8),
+                "median_pdist": round(raw_rep.median_pdist, 8),
+                "max_pdist": round(raw_rep.max_pdist, 8),
+                "frac_pdist_gt_03": round(raw_rep.frac_pdist_gt_03, 8),
+                "mean_jc69": round(raw_rep.mean_jc69, 8),
+                "median_jc69": round(raw_rep.median_jc69, 8),
+                "max_jc69": round(raw_rep.max_jc69, 8),
                 "reference_trees": [],
             },
         ],
@@ -327,6 +359,123 @@ def _rooted_tree_to_newick(
     return sub_str[root]
 
 
+def _unrooted_adj_to_newick(
+    adj: Dict[int, Dict[int, float]],
+    leaf_labels: Dict[int, str],
+) -> str:
+    """Iterative Newick serializer for an unrooted tree (binary or polytomous)."""
+    # Pick smallest internal node as traversal root (deterministic)
+    internal_nodes = sorted(u for u in adj if u not in leaf_labels)
+    if not internal_nodes:
+        leaves = sorted(leaf_labels.keys())
+        if len(leaves) == 2:
+            a, b = leaves
+            w = adj[a][b]
+            return f"({leaf_labels[a]}:{w:.10f},{leaf_labels[b]}:0.0000000000);"
+        raise ValueError("Cannot serialize empty tree.")
+    root = internal_nodes[0]
+
+    parent: Dict[int, int] = {root: -1}
+    children: Dict[int, List[int]] = {u: [] for u in adj}
+    order: List[int] = []
+    stack = [root]
+    while stack:
+        u = stack.pop()
+        order.append(u)
+        for nb in sorted(adj[u].keys()):
+            if nb != parent[u]:
+                parent[nb] = u
+                children[u].append(nb)
+                stack.append(nb)
+
+    sub_str: Dict[int, str] = {}
+    for u in reversed(order):
+        if u in leaf_labels:
+            w = adj[u][parent[u]]
+            sub_str[u] = f"{leaf_labels[u]}:{w:.10f}"
+        else:
+            inner = ",".join(sub_str[c] for c in children[u])
+            if u == root:
+                sub_str[u] = f"({inner});"
+            else:
+                w = adj[u][parent[u]]
+                sub_str[u] = f"({inner}):{w:.10f}"
+    return sub_str[root]
+
+
+def _build_resolvable_truth_newick(
+    root: int,
+    children: List[List[int]],
+    bl: np.ndarray,
+    tip_names: List[str],
+    edge_subs: Dict[int, int],
+    root_edge_subs: int,
+) -> str:
+    """
+    Contracts all unrooted internal edges with zero simulated substitutions
+    into polytomies and serializes the resulting resolvable truth tree to Newick.
+    """
+    n_taxa = len(tip_names)
+    n_total = len(children)
+    leaf_labels = {i: tip_names[i] for i in range(n_taxa)}
+
+    # Build unrooted adjacency + substitution counts per edge, suppressing degree-2 root
+    adj: Dict[int, Dict[int, float]] = {u: {} for u in range(n_total) if u != root}
+    subs_adj: Dict[int, Dict[int, int]] = {u: {} for u in range(n_total) if u != root}
+
+    root_kids = children[root]
+    assert len(root_kids) == 2
+    c1, c2 = root_kids[0], root_kids[1]
+    w_root = float(bl[c1]) + float(bl[c2])
+    adj[c1][c2] = w_root
+    adj[c2][c1] = w_root
+    subs_adj[c1][c2] = int(root_edge_subs)
+    subs_adj[c2][c1] = int(root_edge_subs)
+
+    for u in range(n_total):
+        if u == root:
+            continue
+        for v in children[u]:
+            w = float(bl[v])
+            s = int(edge_subs[v])
+            adj[u][v] = w
+            adj[v][u] = w
+            subs_adj[u][v] = s
+            subs_adj[v][u] = s
+
+    # Contract all internal edges (both endpoints non-leaf) with 0 simulated substitutions
+    changed = True
+    while changed:
+        changed = False
+        for u in sorted(adj.keys()):
+            if u not in adj or u in leaf_labels:
+                continue
+            for v in sorted(adj[u].keys()):
+                if v in leaf_labels or v <= u:
+                    continue
+                if subs_adj[u][v] == 0:
+                    del adj[u][v]
+                    del adj[v][u]
+                    del subs_adj[u][v]
+                    del subs_adj[v][u]
+                    for w_node, w_len in list(adj[v].items()):
+                        w_sub = subs_adj[v][w_node]
+                        del adj[w_node][v]
+                        del subs_adj[w_node][v]
+                        adj[u][w_node] = w_len
+                        adj[w_node][u] = w_len
+                        subs_adj[u][w_node] = w_sub
+                        subs_adj[w_node][u] = w_sub
+                    del adj[v]
+                    del subs_adj[v]
+                    changed = True
+                    break
+            if changed:
+                break
+
+    return _unrooted_adj_to_newick(adj, leaf_labels)
+
+
 def simulate_jc69_alignment(
     root: int,
     children: List[List[int]],
@@ -341,7 +490,8 @@ def simulate_jc69_alignment(
 
     Returns:
       - leaf_codes: (n_taxa, seq_length) uint8 array in {0,1,2,3}
-      - sub_stats: dict with exact unrooted internal-edge zero-substitution stats.
+      - sub_stats: dict with exact unrooted internal-edge zero-substitution stats
+        and edge substitution counts needed to construct `true_resolvable.nwk`.
     """
     n_total = len(children)
     node_seqs = np.empty((n_total, seq_length), dtype=np.uint8)
@@ -366,28 +516,19 @@ def simulate_jc69_alignment(
             edge_subs[v] = n_mut
             stack.append(v)
 
-    # Unrooted internal edges of a rooted binary tree:
-    #   - Every non-root internal node v whose parent is NOT root contributes its
-    #     directed edge (parent[v] -> v) as an unrooted internal edge.
-    #   - The root's two children (c1, c2) merge into ONE unrooted edge (c1 -- c2);
-    #     that edge is internal iff BOTH c1 and c2 are internal nodes (otherwise
-    #     it is a pendant edge incident to a leaf).
-    # Total unrooted internal edges is ALWAYS exactly n_taxa - 3.
     root_kids = children[root]
     assert len(root_kids) == 2
     c1, c2 = root_kids[0], root_kids[1]
+    n_diff_root_edge = int(np.sum(node_seqs[c1] != node_seqs[c2]))
 
     internal_edge_subs: List[int] = []
-    # Root-bridging edge (c1 -- c2)
     if children[c1] and children[c2]:
-        n_diff_root_edge = int(np.sum(node_seqs[c1] != node_seqs[c2]))
         internal_edge_subs.append(n_diff_root_edge)
 
-    # All non-root internal edges not incident to root
     for u in range(n_total):
         if u == root or u == c1 or u == c2:
             continue
-        if children[u]:  # u is internal, and its parent is not root
+        if children[u]:
             internal_edge_subs.append(edge_subs[u])
 
     expected_n_internal = n_taxa - 3
@@ -406,6 +547,8 @@ def simulate_jc69_alignment(
         "mean_subs_per_internal_edge": float(np.mean(arr_subs)),
         "median_subs_per_internal_edge": float(np.median(arr_subs)),
         "max_subs_per_internal_edge": int(np.max(arr_subs)),
+        "_edge_subs": edge_subs,
+        "_root_edge_subs": n_diff_root_edge,
     }
     return node_seqs[:n_taxa].copy(), sub_stats
 
@@ -418,18 +561,26 @@ def _write_fasta(path: Path, tip_names: List[str], leaf_codes: np.ndarray) -> No
     path.write_text("".join(lines), encoding="utf-8")
 
 
+def _rel_or_abs(path: Path) -> str:
+    try:
+        return str(path.resolve().relative_to(REPO_ROOT.resolve()))
+    except ValueError:
+        return str(path)
+
+
 def generate_one_replicate(
     n_taxa: int,
     replicate: int,
     base_seed: int,
     calibration: Dict[str, Any],
     output_root: Path = DEFAULT_SYNTH_DIR,
-    ladder_prob: float = 0.65,
+    ladder_prob: float = 0.20,
     branch_gamma_shape: float = 2.0,
 ) -> Dict[str, Any]:
     """
-    Generates one synthetic replicate (`aligned.fasta`, `true_tree.nwk`, `provenance.json`)
-    calibrated strictly from `calibration` (loaded from `data/manifest.json`).
+    Generates one synthetic replicate (`aligned.fasta`, `true.nwk`,
+    `true_resolvable.nwk`, `provenance.json`) calibrated strictly from
+    `calibration` (loaded from `data/manifest.json`).
     """
     if n_taxa not in SIZE_INDEX_MAP:
         raise ValueError(f"Unsupported n_taxa={n_taxa}. Supported: {sorted(SIZE_INDEX_MAP)}")
@@ -463,16 +614,26 @@ def generate_one_replicate(
         seq_length=target_L,
         rng=rng,
     )
+    resolvable_newick = _build_resolvable_truth_newick(
+        root=root,
+        children=children,
+        bl=bl,
+        tip_names=tip_names,
+        edge_subs=sub_stats["_edge_subs"],
+        root_edge_subs=sub_stats["_root_edge_subs"],
+    )
 
     rep_id = f"synth_ladder_n{n_taxa}_r{replicate:02d}"
     rep_dir = output_root / rep_id
     rep_dir.mkdir(parents=True, exist_ok=True)
     fasta_path = rep_dir / "aligned.fasta"
-    tree_path = rep_dir / "true_tree.nwk"
+    tree_path = rep_dir / "true.nwk"
+    resolvable_path = rep_dir / "true_resolvable.nwk"
     prov_path = rep_dir / "provenance.json"
 
     _write_fasta(fasta_path, tip_names, leaf_codes)
     tree_path.write_text(true_newick + "\n", encoding="utf-8")
+    resolvable_path.write_text(resolvable_newick + "\n", encoding="utf-8")
 
     # Measure achieved JC69 and p-distance directly via the production kernel
     prep = prepare_alignment(str(fasta_path))
@@ -482,16 +643,24 @@ def generate_one_replicate(
     jc_vals = dm_jc[iu]
     p_vals = dm_p[iu]
 
+    achieved_mean_jc69 = float(np.mean(jc_vals))
+    achieved_to_target_ratio = achieved_mean_jc69 / target_mean_jc69
+
     provenance: Dict[str, Any] = {
         "id": rep_id,
         "tree_model": "ladder",
+        "n": n_taxa,
         "n_taxa": n_taxa,
+        "L": target_L,
+        "seq_length": target_L,
         "replicate": replicate,
         "base_seed": base_seed,
         "size_index": size_index,
         "seed": seed,
         "ladder_prob": ladder_prob,
+        "gamma_shape": branch_gamma_shape,
         "branch_gamma_shape": branch_gamma_shape,
+        "numpy_version": np.__version__,
         "calibration_source": {
             "manifest_primary_id": calibration["primary_id"],
             "manifest_primary_fasta": calibration["primary_fasta_path"],
@@ -499,9 +668,10 @@ def generate_one_replicate(
             "target_L": target_L,
             "target_mean_jc69": target_mean_jc69,
         },
-        "seq_length": target_L,
+        "expected_mean_jc69": round(scaled_mean_patristic, 8),
         "expected_mean_patristic": round(scaled_mean_patristic, 8),
-        "achieved_mean_jc69": round(float(np.mean(jc_vals)), 8),
+        "achieved_mean_jc69": round(achieved_mean_jc69, 8),
+        "achieved_to_target_jc69_ratio": round(achieved_to_target_ratio, 6),
         "achieved_median_jc69": round(float(np.median(jc_vals)), 8),
         "achieved_max_jc69": round(float(np.max(jc_vals)), 8),
         "achieved_mean_pdist": round(float(np.mean(p_vals)), 8),
@@ -511,24 +681,30 @@ def generate_one_replicate(
         "n_internal_edges": sub_stats["n_internal_edges"],
         "n_zero_sub_internal_edges": sub_stats["n_zero_sub_internal_edges"],
         "frac_zero_sub_internal_edges": round(sub_stats["frac_zero_sub_internal_edges"], 6),
+        "n_resolved_internal_edges": sub_stats["n_internal_edges"] - sub_stats["n_zero_sub_internal_edges"],
+        "frac_resolved_internal_edges": round(1.0 - sub_stats["frac_zero_sub_internal_edges"], 6),
         "mean_subs_per_internal_edge": round(sub_stats["mean_subs_per_internal_edge"], 4),
         "median_subs_per_internal_edge": round(sub_stats["median_subs_per_internal_edge"], 4),
         "max_subs_per_internal_edge": sub_stats["max_subs_per_internal_edge"],
-        "fasta_path": str(fasta_path.relative_to(REPO_ROOT)),
-        "true_tree_path": str(tree_path.relative_to(REPO_ROOT)),
+        "fasta_path": _rel_or_abs(fasta_path),
+        "true_tree_path": _rel_or_abs(tree_path),
+        "true_resolvable_tree_path": _rel_or_abs(resolvable_path),
         "collapse_zero_length": False,
         "fasta_sha256": _sha256_file(fasta_path),
         "true_tree_sha256": _sha256_file(tree_path),
+        "true_resolvable_tree_sha256": _sha256_file(resolvable_path),
     }
     prov_path.write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
 
     print(
-        f"[synth] {rep_id} seed={seed} n={n_taxa} L={target_L} "
+        f"[synth] {rep_id} seed={seed} n={n_taxa} L={target_L} lp={ladder_prob:.2f} "
         f"target_jc69={target_mean_jc69:.6f} achieved_jc69={provenance['achieved_mean_jc69']:.6f} "
+        f"(ratio={achieved_to_target_ratio:.4f}) "
         f"colless_raw={colless_raw:.0f} colless_norm={colless_norm:.4f} "
-        f"zero_sub_internal_edges={sub_stats['n_zero_sub_internal_edges']}/{sub_stats['n_internal_edges']} "
+        f"zero_sub={sub_stats['n_zero_sub_internal_edges']}/{sub_stats['n_internal_edges']} "
         f"({100.0 * sub_stats['frac_zero_sub_internal_edges']:.2f}%) "
-        f"mean_subs/internal_edge={sub_stats['mean_subs_per_internal_edge']:.2f}"
+        f"resolved={100.0 * (1.0 - sub_stats['frac_zero_sub_internal_edges']):.2f}% "
+        f"mean_subs/edge={sub_stats['mean_subs_per_internal_edge']:.2f}"
     )
     return provenance
 
@@ -536,27 +712,52 @@ def generate_one_replicate(
 def upsert_synthetic_into_manifest(
     manifest_path: Path,
     entries: List[Dict[str, Any]],
+    replace_existing: bool = False,
 ) -> None:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    by_id = {d["id"]: d for d in manifest.get("synthetic_datasets", [])}
+    by_id = {} if replace_existing else {d["id"]: d for d in manifest.get("synthetic_datasets", [])}
     for e in entries:
         by_id[e["id"]] = {
             "id": e["id"],
             "role": "pilot" if e.get("is_pilot") else ("smoke" if e["n_taxa"] == 40 else "synthetic"),
+            "kind": "true_tree",
             "tree_model": e["tree_model"],
             "n_taxa": e["n_taxa"],
             "replicate": e["replicate"],
             "seed": e["seed"],
+            "ladder_prob": e["ladder_prob"],
+            "gamma_shape": e["gamma_shape"],
             "seq_length": e["seq_length"],
             "target_mean_jc69": e["calibration_source"]["target_mean_jc69"],
             "achieved_mean_jc69": e["achieved_mean_jc69"],
+            "achieved_to_target_jc69_ratio": e["achieved_to_target_jc69_ratio"],
             "colless_raw": e["colless_raw"],
             "colless_normalized": e["colless_normalized"],
             "frac_zero_sub_internal_edges": e["frac_zero_sub_internal_edges"],
             "fasta_path": e["fasta_path"],
+            "sha256": e["fasta_sha256"],
             "true_tree_path": e["true_tree_path"],
+            "true_tree_sha256": e["true_tree_sha256"],
+            "true_resolvable_tree_path": e["true_resolvable_tree_path"],
+            "true_resolvable_tree_sha256": e["true_resolvable_tree_sha256"],
             "provenance_path": str(Path(e["fasta_path"]).parent / "provenance.json"),
             "collapse_zero_length": False,
+            "reference_trees": [
+                {
+                    "id": f"{e['id']}_true",
+                    "kind": "true_tree",
+                    "path": e["true_tree_path"],
+                    "sha256": e["true_tree_sha256"],
+                    "collapse_zero_length": False,
+                },
+                {
+                    "id": f"{e['id']}_true_resolvable",
+                    "kind": "true_tree",
+                    "path": e["true_resolvable_tree_path"],
+                    "sha256": e["true_resolvable_tree_sha256"],
+                    "collapse_zero_length": False,
+                },
+            ],
         }
     manifest["synthetic_datasets"] = [by_id[k] for k in sorted(by_id.keys())]
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
@@ -569,7 +770,12 @@ def main() -> None:
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST_PATH)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_SYNTH_DIR)
     parser.add_argument("--base-seed", type=int, default=42)
-    parser.add_argument("--ladder-prob", type=float, default=0.65)
+    parser.add_argument(
+        "--ladder-prob",
+        type=float,
+        required=True,
+        help="Required ladder probability (no default; must be passed explicitly).",
+    )
     parser.add_argument("--branch-gamma-shape", type=float, default=2.0)
     parser.add_argument(
         "--init-manifest",
@@ -577,13 +783,18 @@ def main() -> None:
         help="Initialize/refresh real dataset entries in data/manifest.json first.",
     )
     parser.add_argument(
+        "--replace-synthetic",
+        action="store_true",
+        help="Replace existing synthetic_datasets entries in manifest instead of merging.",
+    )
+    parser.add_argument(
         "--pilot-only",
         action="store_true",
         help="Generate ONLY ONE pilot replicate at n=431 (replicate 0) and stop.",
     )
-    parser.add_argument("--reps-40", type=int, default=1)
+    parser.add_argument("--reps-40", type=int, default=0)
     parser.add_argument("--reps-431", type=int, default=10)
-    parser.add_argument("--reps-1000", type=int, default=3)
+    parser.add_argument("--reps-1645", type=int, default=3)
     args = parser.parse_args()
 
     if args.init_manifest or not args.manifest.exists():
@@ -612,7 +823,7 @@ def main() -> None:
         plan = [
             (40, args.reps_40),
             (431, args.reps_431),
-            (1000, args.reps_1000),
+            (1645, args.reps_1645),
         ]
         for n_taxa, n_reps in plan:
             for rep in range(n_reps):
@@ -627,7 +838,11 @@ def main() -> None:
                 )
                 generated.append(prov)
 
-    upsert_synthetic_into_manifest(args.manifest, generated)
+    upsert_synthetic_into_manifest(
+        args.manifest,
+        generated,
+        replace_existing=args.replace_synthetic,
+    )
     print(f"[synth] Updated {args.manifest} with {len(generated)} synthetic replicate(s).")
 
 

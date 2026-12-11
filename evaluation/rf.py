@@ -223,6 +223,47 @@ def compute_rf(
     )
 
 
+def rf_vs_truth(
+    est_newick: str,
+    true_newick: str,
+    *,
+    est_tip_map: Optional[Dict[str, str]] = None,
+    ref_tip_map: Optional[Dict[str, str]] = None,
+) -> RFResult:
+    """
+    Computes unrooted RF_raw, nRF, and split recovery of an estimated tree
+    against a synthetic binary truth tree (`collapse_zero_length=False`).
+    """
+    return compute_rf(
+        est_newick,
+        true_newick,
+        collapse_zero_length=False,
+        est_tip_map=est_tip_map,
+        ref_tip_map=ref_tip_map,
+    )
+
+
+def recovery_vs_resolvable_truth(
+    est_newick: str,
+    resolvable_true_newick: str,
+    *,
+    est_tip_map: Optional[Dict[str, str]] = None,
+    ref_tip_map: Optional[Dict[str, str]] = None,
+) -> RFResult:
+    """
+    Computes recall (`ref_split_recovery`) and RF metrics of an estimated tree
+    against a synthetic resolvable truth tree (where zero-substitution internal
+    edges were already contracted into polytomies; `collapse_zero_length=False`).
+    """
+    return compute_rf(
+        est_newick,
+        resolvable_true_newick,
+        collapse_zero_length=False,
+        est_tip_map=est_tip_map,
+        ref_tip_map=ref_tip_map,
+    )
+
+
 def check_constraints_satisfied(
     merged_newick: str,
     subset_newicks: List[str],
