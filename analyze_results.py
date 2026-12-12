@@ -110,16 +110,17 @@ def analyze(rows: List[Dict[str, Any]]):
         by_ds: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
         for r in ok:
             by_ds[r["dataset_id"]].append(r)
-        per_ds_rec, per_ds_delta, per_ds_nrf = [], [], []
+        per_ds_rec, per_ds_delta, per_ds_nrf, per_ds_base = [], [], [], []
         for ds, rs in by_ds.items():
             m = mean([headline(r) for r in rs])
             per_ds_rec.append(m)
             b = base_acc.get((ds, algo), math.nan)
+            per_ds_base.append(b)
             per_ds_delta.append(m - b if not math.isnan(b) else math.nan)
             per_ds_nrf.append(mean([r["nrf_vs_baseline"] for r in rs]))
         if fam == "real":
             vals = [headline(r) for r in ok]
-            center = med(vals) if len(vals) >= 3 else math.nan
+            center = med(vals) if len(vals) >= 1 else math.nan   # runs of one partition are identical; read with the "ok" column
             ci = (math.nan, math.nan)
         else:
             center, ci = mean(per_ds_rec), boot_ci(per_ds_rec)
@@ -128,6 +129,7 @@ def analyze(rows: List[Dict[str, Any]]):
             "runs": len(par), "n_success": len(ok), "success_rate": len(ok) / len(par) if par else math.nan,
             "success_ci_lo": lo, "success_ci_hi": hi, "datasets_with_success": len(by_ds),
             "recovery": center, "recovery_ci_lo": ci[0], "recovery_ci_hi": ci[1],
+            "baseline_recovery": mean(per_ds_base),
             "delta_vs_baseline": mean(per_ds_delta), "nrf_vs_baseline": mean(per_ds_nrf),
             "effective_k_median": med([r["effective_k"] for r in ok]),
         })
@@ -146,6 +148,8 @@ def analyze(rows: List[Dict[str, Any]]):
         speed_rows.append({
             "family": fam, "n_taxa": n, "algorithm": algo, "strategy": strat, "k_nominal": k,
             "T_pipeline_median": med([r["T_pipeline"] for r in ok]),
+            "T_fail_median": med([r["T_pipeline"] for r in par if r["status"] != "SUCCESS"]),
+            "n_failed": sum(1 for r in par if r["status"] != "SUCCESS"),
             "T_spawn_median": med([r["T_spawn"] for r in ok]),
             "baseline_median": med([base_time.get((ds, algo), math.nan) for ds in ds_all]),
             "total_speedup": med(sp_total), "total_speedup_with_spawn": med(sp_total_sp),
@@ -225,11 +229,12 @@ def main() -> None:
     table("ACCURACY (success runs only; recovery = headline metric)", acc, [
         ("family", "data"), ("n_taxa", "n"), ("algorithm", "algo"), ("strategy", "strategy"), ("k_nominal", "k"),
         ("effective_k_median", "eff_k"), ("n_success", "ok"), ("runs", "runs"), ("success_rate", "succ_rate"),
-        ("recovery", "recovery"), ("recovery_ci_lo", "ci_lo"), ("recovery_ci_hi", "ci_hi"),
-        ("delta_vs_baseline", "d_vs_base"), ("nrf_vs_baseline", "nRF_to_base")])
+        ("recovery", "recovery"), ("baseline_recovery", "base_rec"), ("recovery_ci_lo", "ci_lo"),
+        ("recovery_ci_hi", "ci_hi"), ("delta_vs_baseline", "d_vs_base"), ("nrf_vs_baseline", "nRF_to_base")])
     table("SPEED (medians; speedup = baseline / run)", spd, [
         ("family", "data"), ("n_taxa", "n"), ("algorithm", "algo"), ("strategy", "strategy"), ("k_nominal", "k"),
-        ("baseline_median", "base_s"), ("T_pipeline_median", "T_s"), ("T_spawn_median", "spawn_s"),
+        ("baseline_median", "base_s"), ("T_pipeline_median", "T_s"), ("n_failed", "n_fail"),
+        ("T_fail_median", "T_fail_s"), ("T_spawn_median", "spawn_s"),
         ("total_speedup", "total"), ("total_speedup_with_spawn", "total+spawn"),
         ("decomposition_speedup", "decomp"), ("parallelism_speedup", "parallel")])
     table("STRATEGY: agglomerative minus random (recovery)", strat, [

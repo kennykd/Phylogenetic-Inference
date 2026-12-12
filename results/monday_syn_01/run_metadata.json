@@ -1,0 +1,76 @@
+{
+  "run_id": "monday_syn_01",
+  "profile": "monday_syn",
+  "profile_definition": {
+    "plans": [
+      {
+        "family": "synthetic",
+        "n_taxa": 431,
+        "max_replicates": 10,
+        "baseline": 2,
+        "seeds": 2,
+        "repeats": 1,
+        "ks": [
+          2,
+          4,
+          8
+        ],
+        "serial": "agglomerative"
+      },
+      {
+        "family": "synthetic",
+        "n_taxa": 1645,
+        "max_replicates": 3,
+        "baseline": 1,
+        "seeds": 1,
+        "repeats": 1,
+        "ks": [
+          2,
+          4,
+          8
+        ],
+        "serial": "agglomerative"
+      }
+    ]
+  },
+  "base_seed": 42,
+  "command_line": [
+    "run_all.py",
+    "--profile",
+    "monday_syn",
+    "--expect-ladder",
+    "431=0.40,1645=0.20",
+    "--run-id",
+    "monday_syn_01"
+  ],
+  "machine": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "python": "3.12.10",
+    "logical_cpus": 16,
+    "plugged_in": true,
+    "physical_cores": 12,
+    "git_commit": "45b63bf019623b06e88204fe4eeed910f81b1cce",
+    "numpy_version": "2.5.5",
+    "scipy_version": "1.18.1",
+    "zmq_version": "27.3.0",
+    "msgpack_version": "1.2.4"
+  },
+  "datasets": [
+    "synth_ladder_n431_r00",
+    "synth_ladder_n431_r01",
+    "synth_ladder_n431_r02",
+    "synth_ladder_n431_r03",
+    "synth_ladder_n431_r04",
+    "synth_ladder_n431_r05",
+    "synth_ladder_n431_r06",
+    "synth_ladder_n431_r07",
+    "synth_ladder_n431_r08",
+    "synth_ladder_n431_r09",
+    "synth_ladder_n1645_r00",
+    "synth_ladder_n1645_r01",
+    "synth_ladder_n1645_r02"
+  ],
+  "total_jobs": 340,
+  "started": "2026-12-12T10:07:46.039835"
+}
