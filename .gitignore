@@ -225,4 +225,5 @@ Thumbs.db
 .idea/
 
 results/*/trees/
+validation_report.json
 

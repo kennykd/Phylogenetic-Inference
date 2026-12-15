@@ -14,7 +14,7 @@ from Bio import SeqIO
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from reconstruction import (
+from core.reconstruction import (
     compute_distance_matrix,
     compute_distance_rows,
     encode_sequences,
@@ -23,7 +23,7 @@ from reconstruction import (
 REAL_ALIGNMENTS = [
     ("qc", REPO_ROOT / "data" / "real" / "h3n2_qc_aligned.fasta"),
     ("raw", REPO_ROOT / "data" / "real" / "h3n2_raw_aligned.fasta"),
-    ("trimal_archived", REPO_ROOT / "archive" / "trimal_cleaned_output.fasta"),
+    ("trimal_frameshift_fixture", REPO_ROOT / "tests" / "data" / "frameshifted_trimal.fasta"),
 ]
 
 

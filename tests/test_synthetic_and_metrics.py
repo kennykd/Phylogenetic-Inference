@@ -25,7 +25,7 @@ from generate_synthetic import (
     generate_one_replicate,
     load_primary_calibration_from_manifest,
 )
-from nj_core import from_newick
+from core.nj_core import from_newick
 
 
 def _sha256(path: Path) -> str:

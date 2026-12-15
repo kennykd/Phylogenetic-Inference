@@ -19,7 +19,7 @@ Design contract:
     synthetic truth trees).
 """
 
-import thread_env  # noqa: F401
+from core import thread_env  # noqa: F401
 
 import argparse
 import hashlib

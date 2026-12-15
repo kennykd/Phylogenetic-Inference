@@ -22,7 +22,7 @@ sys.path.insert(0, str(REPO_ROOT))
 
 import dist.coordinator as coordinator_mod
 from dist.coordinator import STATUS_SUCCESS, run_distributed
-from reconstruction import encode_sequences
+from core.reconstruction import encode_sequences
 
 
 def _make_synthetic_alignment(n_taxa: int = 40, seq_len: int = 300, seed: int = 42) -> tuple[list[str], np.ndarray]:

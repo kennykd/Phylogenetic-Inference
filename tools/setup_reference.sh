@@ -7,7 +7,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REF_URL="https://github.com/ekmolloy/njmerge.git"
 PINNED_COMMIT="b8343ac0a0f46f3a1a993ee6acb3f7706dc3c61d"
 REF_DIR="${REPO_ROOT}/.ref_njmerge"
-PATCH_FILE="${REPO_ROOT}/reference_patches.diff"
+PATCH_FILE="${REPO_ROOT}/tools/reference_patches.diff"
 
 if [[ ! -f "${PATCH_FILE}" ]]; then
     echo "ERROR: Patch file not found: ${PATCH_FILE}" >&2

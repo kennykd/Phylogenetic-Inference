@@ -14,7 +14,7 @@ import numpy as np
 import scipy
 import zmq
 
-from thread_env import get_cpu_topology, get_threadpool_info
+from core.thread_env import get_cpu_topology, get_threadpool_info
 
 
 def read_cpu_governors() -> Dict[str, Any]:

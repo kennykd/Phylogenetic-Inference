@@ -51,7 +51,7 @@ from dist.protocol import (
     unpack_message,
 )
 from evaluation.rf import compute_rf
-from reconstruction import encode_sequences
+from core.reconstruction import encode_sequences
 
 
 def _make_ladder_alignment(n_taxa: int = 36, seq_len: int = 400, seed: int = 7) -> tuple[list[str], np.ndarray]:
@@ -322,8 +322,8 @@ def test_bme_insertion_order_is_numeric_ascending_global_index_not_string_sorted
     ('0','10','11','12','2','5').
     """
     from benchmark.timing import compute_dm_from_codes
-    from nj_core import to_newick
-    from tree_methods import build_bme
+    from core.nj_core import to_newick
+    from core.tree_methods import build_bme
 
     # Construct 16 taxa where indices cross the 9->10 lexicographic boundary
     taxa, codes = _make_ladder_alignment(n_taxa=16, seq_len=200, seed=77)

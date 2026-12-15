@@ -21,7 +21,7 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
-from reconstruction import compute_distance_rows, encode_sequences, load_fasta
+from core.reconstruction import compute_distance_rows, encode_sequences, load_fasta
 
 TIMING_GAP_FRACTION_LIMIT = 0.02
 TIMING_GAP_ABS_FLOOR_SEC = 0.003  # 3 ms absolute floor (Fix 4)

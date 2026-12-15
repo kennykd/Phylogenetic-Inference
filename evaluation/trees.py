@@ -10,7 +10,7 @@ Zero dependency on skbio or dendropy.
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Set, Tuple
 
-from nj_core import TreeStruct
+from core.nj_core import TreeStruct
 
 
 @dataclass

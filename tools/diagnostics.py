@@ -12,7 +12,14 @@ Computes for any aligned (or unaligned -> MAFFT) FASTA dataset:
 Outputs `diagnostics_<dataset>.csv` and `diagnostics_<dataset>.json`.
 """
 
-import thread_env  # noqa: F401  # Must precede numpy import (Part 7.1)
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from core import thread_env  # noqa: F401  # Must precede numpy import (Part 7.1)
 
 import argparse
 import csv
@@ -23,14 +30,14 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 
-from reconstruction import (
+from core.reconstruction import (
     align_fasta_with_mafft,
     compute_distance_matrix,
     compute_distance_rows,
     configure_blas_threads,
     encode_sequences,
 )
-from tree_methods import build_bme, build_nj, robinson_foulds
+from core.tree_methods import build_bme, build_nj, robinson_foulds
 
 
 def run_diagnostics(

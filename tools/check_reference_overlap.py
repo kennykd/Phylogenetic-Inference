@@ -25,7 +25,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from nj_core import from_newick
+from core.nj_core import from_newick
 
 
 # Matches Influenza A strain names inside GenBank titles, e.g.:

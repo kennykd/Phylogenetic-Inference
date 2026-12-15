@@ -59,7 +59,7 @@ from dist.protocol import (
 )
 from evaluation.rf import check_constraints_satisfied
 from evaluation.trees import is_unrooted_binary
-from nj_core import (
+from core.nj_core import (
     InvalidOutputError,
     NJMergeFailure,
     TreeStruct,
@@ -67,8 +67,8 @@ from nj_core import (
     neighbor_joining_core,
     to_newick,
 )
-import thread_env
-from tree_methods import build_bme, build_nj, validate_tree_tips
+from core import thread_env
+from core.tree_methods import build_bme, build_nj, validate_tree_tips
 
 
 STATUS_SUCCESS = "SUCCESS"

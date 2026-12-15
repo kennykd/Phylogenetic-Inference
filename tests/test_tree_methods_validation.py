@@ -20,9 +20,9 @@ from Bio import SeqIO
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from nj_core import TreeStruct, from_newick, get_nontrivial_canonical_splits
-from reconstruction import compute_distance_matrix
-from tree_methods import (
+from core.nj_core import TreeStruct, from_newick, get_nontrivial_canonical_splits
+from core.reconstruction import compute_distance_matrix
+from core.tree_methods import (
     bme_tree_length,
     build_bme,
     build_nj,

@@ -25,7 +25,7 @@ def test_preflight_refuses_archived_frameshifted_trimal(caplog):
     Item B: Archived trimal_cleaned_output.fasta (1-bp frameshift) MUST be refused
     by the real-alignment preflight guard, with measured values logged.
     """
-    trimal_path = REPO_ROOT / "archive" / "trimal_cleaned_output.fasta"
+    trimal_path = REPO_ROOT / "tests" / "data" / "frameshifted_trimal.fasta"
     assert trimal_path.exists(), f"Expected archived fixture at {trimal_path}"
 
     caplog.set_level(logging.INFO, logger="phylo.preflight")

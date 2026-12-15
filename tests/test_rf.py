@@ -21,7 +21,7 @@ sys.path.insert(0, str(REPO_ROOT))
 
 from evaluation.rf import check_constraints_satisfied, compute_rf
 from evaluation.trees import colless_index_from_newick, is_unrooted_binary
-from nj_core import from_newick
+from core.nj_core import from_newick
 
 
 # =====================================================================

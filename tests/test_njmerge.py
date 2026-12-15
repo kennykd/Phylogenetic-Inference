@@ -15,7 +15,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from nj_core import (
+from core.nj_core import (
     NJ_TIE_REL_TOL,
     TreeStruct,
     _stable_pair_key,
@@ -23,8 +23,8 @@ from nj_core import (
     neighbor_joining_core,
     to_newick,
 )
-from njmerge import NJMergeFailure, njmerge, njmerge_with_timings
-from tree_methods import build_nj, robinson_foulds
+from core.njmerge import NJMergeFailure, njmerge, njmerge_with_timings
+from core.tree_methods import build_nj, robinson_foulds
 
 REF_NJMERGE_SCRIPT = REPO_ROOT / ".ref_njmerge" / "python" / "njmerge.py"
 REF_NJMERGE_PINNED_COMMIT = "b8343ac0a0f46f3a1a993ee6acb3f7706dc3c61d"
@@ -370,8 +370,8 @@ def test_nj_core_matches_skbio_nj_on_tie_free_random_matrices():
 import numpy as np
 from skbio import DistanceMatrix as SkbioDM
 from skbio.tree import nj as skbio_nj
-from nj_core import neighbor_joining_core, from_newick
-from tree_methods import robinson_foulds
+from core.nj_core import neighbor_joining_core, from_newick
+from core.tree_methods import robinson_foulds
 
 for seed in [11, 22, 33]:
     rng = np.random.default_rng(seed)
@@ -407,7 +407,7 @@ def test_nj_core_identical_rows_deterministic_and_label_independent():
         a hand-built matrix with exact ties.
     """
     from evaluation.rf import compute_rf
-    from tree_methods import build_bme
+    from core.tree_methods import build_bme
 
     rng = np.random.default_rng(99)
     n = 36
@@ -555,9 +555,9 @@ import numpy as np
 import dendropy
 
 sys.path.insert(0, str(Path.cwd()))
-from nj_core import from_newick, to_newick
-from njmerge import NJMergeFailure, njmerge
-from tree_methods import build_nj, robinson_foulds
+from core.nj_core import from_newick, to_newick
+from core.njmerge import NJMergeFailure, njmerge
+from core.tree_methods import build_nj, robinson_foulds
 
 REF_PATH = Path(sys.argv[1])
 N_INST = int(sys.argv[2])

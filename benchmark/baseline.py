@@ -19,8 +19,8 @@ import numpy as np
 
 from benchmark.timing import StageTimings, build_stage_timings, compute_dm_from_codes
 from evaluation.trees import is_unrooted_binary
-from nj_core import InvalidOutputError, to_newick
-from tree_methods import build_bme, build_nj, validate_tree_tips
+from core.nj_core import InvalidOutputError, to_newick
+from core.tree_methods import build_bme, build_nj, validate_tree_tips
 
 
 @dataclass

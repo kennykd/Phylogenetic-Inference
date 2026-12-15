@@ -12,7 +12,7 @@ Design guarantees:
   - Never reads files, never receives sequences, never imports `skbio` or `dendropy`.
 """
 
-import thread_env  # noqa: F401  # MUST precede numpy/scipy imports
+from core import thread_env  # noqa: F401  # MUST precede numpy/scipy imports
 
 import argparse
 import gc
@@ -33,8 +33,8 @@ from dist.protocol import (
     pack_message,
     unpack_message,
 )
-from nj_core import to_newick
-from tree_methods import build_bme, build_nj
+from core.nj_core import to_newick
+from core.tree_methods import build_bme, build_nj
 
 
 def run_worker(worker_id: str, port: int, blas_threads: int) -> None:
